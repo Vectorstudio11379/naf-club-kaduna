@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NAF Club Kaduna — Comfort, Leisure &amp; Hospitality</title>
+<meta name="description" content="NAF Club Kaduna – Your Home of Comfort, Leisure and Hospitality. Hotel rooms, restaurant, conference facilities, swimming pool, fitness centre and a 24-hour front desk at 16 Rabah Road, GRA Kaduna.">
+<meta name="theme-color" content="#1d3fb0">
+<link rel="icon" href="images/naf_logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="preload" as="image" href="images/hero_front_bg.webp">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="progress" id="prog" aria-hidden="true"></div>
+<div class="cur off" id="cur" aria-hidden="true"><div class="cd"><i></i></div><div class="cr"><i></i><b>View</b></div></div>
+<nav class="fnav" id="fnav" aria-label="Quick navigation">
+  <a class="bm" href="index.html"><img src="images/naf_logo.png" alt="">NAF Club</a>
+  <span class="div" aria-hidden="true"></span>
+  <div class="links" id="fnavLinks">
+    <span class="hl" id="fnavHl" aria-hidden="true"></span>
+    <a class="lk" href="about.html">About</a><a class="lk" href="rooms.html">Rooms</a><a class="lk" href="facilities.html">Facilities</a><a class="lk" href="gallery.html">Gallery</a><a class="lk" href="contact.html">Contact</a>
+  </div>
+  <a class="btn btn-royal" href="#book">Book a stay <svg class="i"><use href="#ar"/></svg></a>
+  <button class="menu-b" type="button" aria-label="Open menu" aria-controls="mmenu" aria-expanded="false"><span></span><span></span></button>
+</nav>
+<div class="mmenu" id="mmenu" aria-hidden="true">
+  <nav aria-label="Mobile">
+    <a class="on" href="index.html"><span>01</span>Home</a>
+    <a href="about.html"><span>02</span>About</a>
+    <a href="rooms.html"><span>03</span>Rooms</a>
+    <a href="facilities.html"><span>04</span>Facilities</a>
+    <a href="gallery.html"><span>05</span>Gallery</a>
+    <a href="contact.html"><span>06</span>Contact</a>
+  </nav>
+  <div class="mfoot">
+    <a href="tel:+2348030739014">+234 803 073 9014</a>
+    <a href="https://wa.me/2348095595504" target="_blank" rel="noopener">WhatsApp</a>
+  </div>
+</div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="ar" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="aru" viewBox="0 0 24 24"><path d="M7 17 17 7M8 7h9v9"/></symbol>
+  <symbol id="pin" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></symbol>
+  <symbol id="phone" viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></symbol>
+  <symbol id="chat" viewBox="0 0 24 24"><path d="M20 11.5a8.5 8.5 0 0 1-12.6 7.4L3 20l1.2-4.2A8.5 8.5 0 1 1 20 11.5z"/></symbol>
+</svg>
+
+<!-- ================= HERO ================= -->
+<header class="hero" id="home">
+  <!-- layer 1: full photo with its real (graded) sky -->
+  <div class="slides back" id="heroBg" aria-hidden="true">
+    <div class="slide on" style="--pos:60% 100%;--ms:1.3"><img src="images/hero_front_bg.webp" alt="" fetchpriority="high"></div>
+    <div class="slide" style="--pos:50% 42%;--ms:1.29"><img src="images/hero_aerial_bg.webp" alt=""></div>
+  </div>
+  <!-- layer 2: the lettering -->
+  <div class="word" aria-hidden="true">NAF CLUB</div>
+  <!-- layer 3: the same photo cut out, so roofs and trees pass in front of the lettering -->
+  <div class="slides" id="heroSlides">
+    <div class="slide on" style="--pos:60% 100%;--ms:1.3"><img src="images/hero_front_fg.webp" alt="NAF Club reception building" fetchpriority="high"></div>
+    <div class="slide" style="--pos:50% 42%;--ms:1.29"><img src="images/hero_aerial_fg.webp" alt="Aerial view of the NAF Club compound"></div>
+  </div>
+  <div class="shade"></div>
+
+  <nav class="nav" aria-label="Main">
+    <div class="wrap">
+      <a class="brand" href="index.html"><img src="images/naf_logo.png" alt="">NAF Club</a>
+      <ul>
+        <li><a class="on" aria-current="page" href="index.html">Home</a></li>
+        <li><a href="about.html">About</a></li>
+        <li><a href="rooms.html">Rooms</a></li>
+        <li><a href="facilities.html">Facilities</a></li>
+        <li><a href="gallery.html">Gallery</a></li>
+        <li><a href="contact.html">Contact</a></li>
+      </ul>
+      <div class="nav-r">
+        <a class="btn" href="#book">Book a stay <svg class="i"><use href="#aru"/></svg></a>
+        <button class="menu-b" type="button" aria-label="Open menu" aria-controls="mmenu" aria-expanded="false"><span></span><span></span></button>
+      </div>
+    </div>
+  </nav>
+
+  <div class="foot">
+    <div class="wrap">
+      <div class="tag">
+        <div class="small"><svg class="i" style="width:15px;height:15px"><use href="#pin"/></svg>16 Rabah Road, G.R.A, Kaduna</div>
+        <p>Your home of comfort, leisure and hospitality.</p>
+      </div>
+      <div class="ctrl" id="heroCtrl" role="tablist" aria-label="Hero photos">
+        <button class="on" data-i="0" role="tab" aria-selected="true"><span><b>01</b>&nbsp;&nbsp;Reception</span><span class="bar"><i></i></span></button>
+        <button data-i="1" role="tab" aria-selected="false"><span><b>02</b>&nbsp;&nbsp;The grounds</span><span class="bar"><i></i></span></button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- ================= BOOKING BAR ================= -->
+<section class="booking" id="book" aria-label="Check availability">
+  <form id="bookBar" novalidate>
+    <div class="f"><label for="bkIn">Check-in</label><input type="date" id="bkIn" required></div>
+    <div class="f"><label for="bkOut">Check-out</label><input type="date" id="bkOut" required></div>
+    <div class="f"><label for="bkGuests">Guests</label>
+      <select id="bkGuests"><option>1 Adult</option><option selected>2 Adults</option><option>3 Adults</option><option>4 Adults</option><option>5+ Guests</option></select></div>
+    <div class="f"><label for="bkRoom">Room</label>
+      <select id="bkRoom"><option>Deluxe Room</option><option>Diplomatic Room</option><option>Luxury Double</option><option>Presidential Suite</option></select></div>
+    <button class="btn btn-royal go" type="submit">Check availability <svg class="i"><use href="#ar"/></svg></button>
+  </form>
+  <p class="err" id="bkErr" role="alert"></p>
+</section>
+
+<!-- ================= ABOUT ================= -->
+<section class="sec about" id="about">
+  <div class="wrap">
+    <div class="grid">
+      <div class="side rv">
+        <div class="eyebrow">01 — About</div>
+        <p class="muted">Associated with the Nigerian Air Force and managed by NAFIL LTD, NAF Club has long been part of Kaduna's hospitality and social life.</p>
+      </div>
+      <p class="statement" id="reveal">NAF Club is your home of comfort, leisure and hospitality — a longstanding Kaduna destination for restful stays, fine dining, productive meetings and relaxing days.</p>
+    </div>
+    <div class="stats">
+      <div class="stat rv"><div class="n"><span data-count="6">0</span></div><div class="small">Facilities on site</div></div>
+      <div class="stat rv d1"><div class="n">24/7</div><div class="small">Front desk &amp; customer service</div></div>
+      <div class="stat rv d2"><div class="n"><span data-count="4">0</span></div><div class="small">Room categories</div></div>
+      <div class="stat rv d3"><div class="n"><span data-count="2020" data-from="2000">2000</span></div><div class="small">Renovated &amp; upgraded</div></div>
+    </div>
+    <div class="band">
+      <figure class="rv"><img src="images/entrance.webp" alt="NAF Club main gate" loading="lazy"></figure>
+      <figure class="rv d1"><img src="images/reception.webp" alt="Front desk" loading="lazy"></figure>
+      <figure class="rv d2"><img src="images/restuarant.webp" alt="Restaurant" loading="lazy"></figure>
+    </div>
+  </div>
+</section>
+
+<!-- ================= ROOMS ================= -->
+<section class="sec" id="rooms">
+  <div class="wrap">
+    <div class="head">
+      <div class="rv"><div class="eyebrow">02 — Rooms</div><h2 class="h2">Comfortable rooms for every stay</h2></div>
+      <p class="muted rv d1">For short and extended stays, each room is finished with aviation-inspired artwork that celebrates the Nigerian Air Force.<br><a class="link" href="rooms.html" style="margin-top:18px">See all rooms <svg class="i"><use href="#ar"/></svg></a></p>
+    </div>
+    <div class="rooms">
+      <a class="room rv" href="#book" data-room="Deluxe Room">
+        <figure><img src="images/deluxe.webp" alt="Deluxe Room" loading="lazy"><span class="go"><svg class="i"><use href="#aru"/></svg></span></figure>
+        <div class="meta"><h3 class="h3">Deluxe Room</h3><span class="num">01</span></div>
+        <p class="small">Queen bed · Work desk</p>
+      </a>
+      <a class="room rv d1" href="#book" data-room="Diplomatic Room">
+        <figure><img src="images/diplomantic.webp" alt="Diplomatic Room" loading="lazy"><span class="go"><svg class="i"><use href="#aru"/></svg></span></figure>
+        <div class="meta"><h3 class="h3">Diplomatic Room</h3><span class="num">02</span></div>
+        <p class="small">Double bed · Air-conditioned</p>
+      </a>
+      <a class="room rv d2" href="#book" data-room="Luxury Double">
+        <figure><img src="images/luxury_double.webp" alt="Luxury Double Room" loading="lazy"><span class="go"><svg class="i"><use href="#aru"/></svg></span></figure>
+        <div class="meta"><h3 class="h3">Luxury Double</h3><span class="num">03</span></div>
+        <p class="small">Sitting area · Smart TV</p>
+      </a>
+      <a class="room rv d3" href="#book" data-room="Presidential Suite">
+        <figure><img src="images/presidential.webp" alt="Presidential Suite" loading="lazy"><span class="go"><svg class="i"><use href="#aru"/></svg></span></figure>
+        <div class="meta"><h3 class="h3">Presidential Suite</h3><span class="num">04</span></div>
+        <p class="small">King bed · Work desk · TV</p>
+      </a>
+    </div>
+  </div>
+</section>
+
+<!-- ================= FACILITIES ================= -->
+<section class="sec" id="facilities">
+  <div class="wrap">
+    <div class="head">
+      <div class="rv"><div class="eyebrow">03 — Facilities</div><h2 class="h2">Everything you need, in one place</h2></div>
+      <p class="muted rv d1">From restful nights to productive meetings, accommodation, dining, conferences and leisure come together under one roof.<br><a class="link" href="facilities.html" style="margin-top:18px">Explore facilities <svg class="i"><use href="#ar"/></svg></a></p>
+    </div>
+    <div class="fac">
+      <ul id="facList" class="rv">
+        <li><button class="on" data-img="images/presidential.webp" data-d="Comfortable rooms for short and extended stays, from Deluxe Rooms to the Presidential Suite."><span class="n">01</span><span class="t">Hotel Accommodation</span><svg class="i"><use href="#ar"/></svg></button></li>
+        <li><button data-img="images/restuarant.webp" data-d="Dining services in a welcoming environment, ideal for breakfast, business lunches and family dinners."><span class="n">02</span><span class="t">Restaurant</span><svg class="i"><use href="#ar"/></svg></button></li>
+        <li><button data-img="images/conference_hall.webp" data-d="Spaces for meetings and corporate engagements, furnished with ergonomic seating and air-conditioning."><span class="n">03</span><span class="t">Conference Facilities</span><svg class="i"><use href="#ar"/></svg></button></li>
+        <li><button data-img="images/pool.webp" data-d="A clean, well-kept pool with a poolside tent and shaded seating for a relaxing afternoon."><span class="n">04</span><span class="t">Swimming Pool</span><svg class="i"><use href="#ar"/></svg></button></li>
+        <li><button data-img="images/gym.webp" data-d="Treadmills, an elliptical trainer, a multi-station gym and exercise balls to keep up your routine."><span class="n">05</span><span class="t">Fitness Centre</span><svg class="i"><use href="#ar"/></svg></button></li>
+        <li><button data-img="images/reception.webp" data-d="Our reception team is on hand around the clock for check-in, enquiries and anything you need during your stay."><span class="n">06</span><span class="t">24-Hour Front Desk</span><svg class="i"><use href="#ar"/></svg></button></li>
+      </ul>
+      <div class="view rv d1">
+        <div class="pic" id="facPic"><img src="images/presidential.webp" alt=""></div>
+        <div class="cap"><h3 class="h3" id="facTitle">Hotel Accommodation</h3><p class="muted" id="facDesc" style="font-size:16px">Comfortable rooms for short and extended stays, from Deluxe Rooms to the Presidential Suite.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= STORY ================= -->
+<section class="sec" id="story">
+  <div class="wrap">
+    <div class="head">
+      <div class="rv"><div class="eyebrow">04 — Our Story</div><h2 class="h2">A Kaduna landmark of hospitality</h2></div>
+      <p class="muted rv d1">Over the years, NAF Club has served as a destination for accommodation, dining, relaxation and social interaction.<br><a class="link" href="about.html" style="margin-top:18px">Read our story <svg class="i"><use href="#ar"/></svg></a></p>
+    </div>
+    <div class="story">
+      <article class="rv">
+        <figure><img src="images/front_view.webp" alt="NAF Club reception building" loading="lazy"></figure>
+        <div class="eyebrow">Heritage</div>
+        <h3 class="h3">A longstanding presence</h3>
+        <p class="muted">NAF Club Kaduna has long been part of Kaduna's hospitality and social scene, associated with the Nigerian Air Force.</p>
+      </article>
+      <article class="rv d1">
+        <figure><img src="images/aerial_shoot.webp" alt="Aerial view of the compound" loading="lazy"></figure>
+        <div class="eyebrow">Over the years</div>
+        <h3 class="h3">A destination for every occasion</h3>
+        <p class="muted">Over the years it has served as a destination for accommodation, social interaction, relaxation and special occasions.</p>
+      </article>
+      <article class="rv d2">
+        <figure><img src="images/pool.webp" alt="Swimming pool" loading="lazy"></figure>
+        <div class="eyebrow">October 2020</div>
+        <h3 class="h3">Renovated and upgraded</h3>
+        <p class="muted">The facility was renovated and upgraded to improve its hospitality and recreational offerings.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ================= FAQ ================= -->
+<section class="sec" id="faq">
+  <div class="wrap faq">
+    <div class="intro rv">
+      <div class="eyebrow">05 — FAQ</div>
+      <h2 class="h2">Good to know</h2>
+      <p class="muted">Quick answers about staying, dining and holding meetings at NAF Club Kaduna.</p>
+      <a class="link" href="contact.html">Contact us <svg class="i"><use href="#ar"/></svg></a>
+    </div>
+    <div id="faqList" class="faqlist rv d1">
+      <div class="qa open"><button aria-expanded="true">Where is NAF Club located?<span class="pm"></span></button>
+        <div class="a"><div><p>16 Rabah Road, Ungwan Sarki Muslimi, G.R.A, Kaduna North, Kaduna State, Nigeria.</p></div></div></div>
+      <div class="qa"><button aria-expanded="false">How do I make a booking?<span class="pm"></span></button>
+        <div class="a"><div><p>Use the booking bar at the top of this page, call <a href="tel:+2348030739014">+234 803 073 9014</a>, <a href="tel:+2349047945000">+234 904 794 5000</a> or <a href="tel:+2348095595504">+234 809 559 5504</a>, or message us on <a href="https://wa.me/2348095595504" target="_blank" rel="noopener">WhatsApp</a>.</p></div></div></div>
+      <div class="qa"><button aria-expanded="false">What facilities do you offer?<span class="pm"></span></button>
+        <div class="a"><div><p>Hotel accommodation, a restaurant, conference facilities, a swimming pool, a fitness centre and a 24-hour front desk.</p></div></div></div>
+      <div class="qa"><button aria-expanded="false">Can I hold a meeting here?<span class="pm"></span></button>
+        <div class="a"><div><p>Yes. Our conference facilities cater for meetings and corporate engagements. Contact us to discuss your date.</p></div></div></div>
+      <div class="qa"><button aria-expanded="false">Who manages NAF Club?<span class="pm"></span></button>
+        <div class="a"><div><p>NAF Club Kaduna is associated with the Nigerian Air Force and is managed by NAFIL LTD.</p></div></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= VISIT ================= -->
+<section class="sec" id="visit">
+  <div class="wrap visit">
+    <div class="rv">
+      <div class="eyebrow">06 — Visit</div>
+      <h2 class="h2">We look forward to welcoming you</h2>
+      <dl>
+        <div><dt>Address</dt><dd>16 Rabah Road, Ungwan Sarki Muslimi, G.R.A, Kaduna North, Kaduna State</dd></div>
+        <div><dt>Phone</dt><dd><a href="tel:+2348030739014">+234 803 073 9014</a><br><a href="tel:+2349047945000">+234 904 794 5000</a><br><a href="tel:+2348095595504">+234 809 559 5504</a></dd></div>
+        <div><dt>WhatsApp</dt><dd><a href="https://wa.me/2348095595504" target="_blank" rel="noopener">+234 809 559 5504</a></dd></div>
+        <div><dt>Hours</dt><dd>Front desk open 24 hours</dd></div>
+      </dl>
+      <div class="btns">
+        <a class="btn btn-royal" href="https://wa.me/2348095595504" target="_blank" rel="noopener"><svg class="i"><use href="#chat"/></svg>Chat on WhatsApp</a>
+        <a class="btn btn-line" href="tel:+2348030739014"><svg class="i"><use href="#phone"/></svg>Call us</a>
+      </div>
+    </div>
+    <div class="map rv d1">
+      <iframe title="NAF Club location map" loading="lazy" referrerpolicy="no-referrer-when-downgrade"
+        src="https://maps.google.com/maps?q=16%20Rabah%20Road%2C%20GRA%2C%20Kaduna%2C%20Nigeria&z=15&output=embed"></iframe>
+    </div>
+  </div>
+</section>
+
+<!-- ================= CTA ================= -->
+<section class="cta">
+  <div class="box rv">
+    <img src="images/aerial_shoot.webp" alt="" loading="lazy">
+    <div class="cta-in">
+      <div>
+        <h2 class="h1">Your home of comfort, leisure and hospitality</h2>
+        <p>Book a room, arrange a meeting or reserve a table. Our team is ready to help, day or night.</p>
+      </div>
+      <div class="btns">
+        <a class="btn btn-white" href="#book">Book a stay <svg class="i"><use href="#ar"/></svg></a>
+        <a class="btn btn-ghost" href="tel:+2348030739014">Call us</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= FOOTER ================= -->
+<footer>
+  <div class="wrap">
+    <div class="top">
+      <div>
+        <a class="brand" href="index.html"><img src="images/naf_logo.png" alt="">NAF Club Kaduna</a>
+        <p>Your home of comfort, leisure and hospitality. Managed by NAFIL LTD.</p>
+      </div>
+      <div><h4>Explore</h4><ul><li><a href="about.html">About</a></li><li><a href="rooms.html">Rooms</a></li><li><a href="facilities.html">Facilities</a></li><li><a href="gallery.html">Gallery</a></li><li><a href="contact.html">Contact</a></li></ul></div>
+      <div><h4>Contact</h4><ul><li><a href="tel:+2348030739014">+234 803 073 9014</a></li><li><a href="tel:+2349047945000">+234 904 794 5000</a></li><li><a href="https://wa.me/2348095595504" target="_blank" rel="noopener">WhatsApp</a></li></ul></div>
+      <div><h4>Visit</h4><ul><li>16 Rabah Road</li><li>G.R.A, Kaduna North</li><li>Kaduna State, Nigeria</li></ul></div>
+    </div>
+    <div class="mark" aria-hidden="true">NAF CLUB</div>
+    <div class="bot"><span>© 2026 NAF Club Kaduna. All rights reserved.</span><span>Managed by NAFIL LTD</span></div>
+  </div>
+</footer>
+
+<a class="wa" href="https://wa.me/2348095595504" target="_blank" rel="noopener" aria-label="Chat on WhatsApp">
+  <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M17.5 14.4c-.3-.1-1.7-.8-2-.9-.3-.1-.5-.1-.7.1-.2.3-.8.9-.9 1.1-.2.2-.3.2-.6.1-.3-.1-1.2-.5-2.3-1.4-.9-.8-1.4-1.7-1.6-2-.2-.3 0-.5.1-.6l.4-.5c.1-.2.2-.3.3-.5.1-.2 0-.4 0-.5l-.9-2.2c-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.5s1.1 2.9 1.2 3.1c.1.2 2.1 3.2 5.1 4.5.7.3 1.3.5 1.7.6.7.2 1.4.2 1.9.1.6-.1 1.7-.7 1.9-1.4.2-.7.2-1.2.2-1.4-.1-.1-.3-.2-.6-.3M12 21.8c-1.8 0-3.5-.5-5-1.4l-.4-.2-3.7 1 1-3.6-.2-.4A9.8 9.8 0 0 1 12 2.2a9.8 9.8 0 0 1 0 19.6M12 0a12 12 0 0 0-10.3 18L0 24l6.2-1.6A12 12 0 1 0 12 0"/></svg>
+</a>
+
+<script src="assets/main.js"></script>
+</body>
+</html>

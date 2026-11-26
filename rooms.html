@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rooms — NAF Club Kaduna</title>
+<meta name="description" content="Rooms at NAF Club Kaduna: Deluxe Room, Diplomatic Room, Luxury Double and Presidential Suite. Book via WhatsApp.">
+<meta name="theme-color" content="#1d3fb0">
+<link rel="icon" href="images/naf_logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="progress" id="prog" aria-hidden="true"></div>
+<div class="cur off" id="cur" aria-hidden="true"><div class="cd"><i></i></div><div class="cr"><i></i><b>View</b></div></div>
+<nav class="fnav" id="fnav" aria-label="Quick navigation">
+  <a class="bm" href="index.html"><img src="images/naf_logo.png" alt="">NAF Club</a>
+  <span class="div" aria-hidden="true"></span>
+  <div class="links" id="fnavLinks">
+    <span class="hl" id="fnavHl" aria-hidden="true"></span>
+    <a class="lk" href="about.html">About</a><a class="lk on" href="rooms.html">Rooms</a><a class="lk" href="facilities.html">Facilities</a><a class="lk" href="gallery.html">Gallery</a><a class="lk" href="contact.html">Contact</a>
+  </div>
+  <a class="btn btn-royal" href="#book">Book a stay <svg class="i"><use href="#ar"/></svg></a>
+  <button class="menu-b" type="button" aria-label="Open menu" aria-controls="mmenu" aria-expanded="false"><span></span><span></span></button>
+</nav>
+<div class="mmenu" id="mmenu" aria-hidden="true">
+  <nav aria-label="Mobile">
+    <a href="index.html"><span>01</span>Home</a>
+    <a href="about.html"><span>02</span>About</a>
+    <a class="on" href="rooms.html"><span>03</span>Rooms</a>
+    <a href="facilities.html"><span>04</span>Facilities</a>
+    <a href="gallery.html"><span>05</span>Gallery</a>
+    <a href="contact.html"><span>06</span>Contact</a>
+  </nav>
+  <div class="mfoot">
+    <a href="tel:+2348030739014">+234 803 073 9014</a>
+    <a href="https://wa.me/2348095595504" target="_blank" rel="noopener">WhatsApp</a>
+  </div>
+</div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="ar" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="al" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol>
+  <symbol id="aru" viewBox="0 0 24 24"><path d="M7 17 17 7M8 7h9v9"/></symbol>
+  <symbol id="x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="pin" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></symbol>
+  <symbol id="phone" viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></symbol>
+  <symbol id="chat" viewBox="0 0 24 24"><path d="M20 11.5a8.5 8.5 0 0 1-12.6 7.4L3 20l1.2-4.2A8.5 8.5 0 1 1 20 11.5z"/></symbol>
+</svg>
+
+<header class="phead">
+  <nav class="nav dark" aria-label="Main">
+    <div class="wrap">
+      <a class="brand" href="index.html"><img src="images/naf_logo.png" alt="">NAF Club</a>
+      <ul>
+        <li><a href="index.html">Home</a></li>
+        <li><a href="about.html">About</a></li>
+        <li><a class="on" aria-current="page" href="rooms.html">Rooms</a></li>
+        <li><a href="facilities.html">Facilities</a></li>
+        <li><a href="gallery.html">Gallery</a></li>
+        <li><a href="contact.html">Contact</a></li>
+      </ul>
+      <div class="nav-r">
+        <a class="btn" href="#book">Book a stay <svg class="i"><use href="#aru"/></svg></a>
+        <button class="menu-b" type="button" aria-label="Open menu" aria-controls="mmenu" aria-expanded="false"><span></span><span></span></button>
+      </div>
+    </div>
+  </nav>
+  <div class="wrap">
+    <div class="top">
+      <div>
+        <nav class="crumb" aria-label="Breadcrumb"><a href="index.html">Home</a>/<span>Rooms</span></nav>
+        <h1>Rooms</h1>
+      </div>
+      <p class="lead">Comfortable rooms for short and extended stays, each finished with aviation-inspired artwork that celebrates the Nigerian Air Force.</p>
+    </div>
+  </div>
+</header>
+
+<section class="booking inline" id="book" aria-label="Check availability">
+  <form id="bookBar" novalidate>
+    <div class="f"><label for="bkIn">Check-in</label><input type="date" id="bkIn" required></div>
+    <div class="f"><label for="bkOut">Check-out</label><input type="date" id="bkOut" required></div>
+    <div class="f"><label for="bkGuests">Guests</label>
+      <select id="bkGuests"><option>1 Adult</option><option selected>2 Adults</option><option>3 Adults</option><option>4 Adults</option><option>5+ Guests</option></select></div>
+    <div class="f"><label for="bkRoom">Room</label>
+      <select id="bkRoom"><option>Deluxe Room</option><option>Diplomatic Room</option><option>Luxury Double</option><option>Presidential Suite</option></select></div>
+    <button class="btn btn-royal go" type="submit">Check availability <svg class="i"><use href="#ar"/></svg></button>
+  </form>
+  <p class="err" id="bkErr" role="alert"></p>
+</section>
+
+<section class="sec">
+  <div class="wrap">
+    <div class="rlist">
+    <article id="room-1">
+      <figure class="rv"><img src="images/deluxe.webp" alt="Deluxe Room" loading="lazy"></figure>
+      <div class="body rv d1">
+        <div class="num">01 / 04</div>
+        <h2 class="h2">Deluxe Room</h2>
+        <p class="muted">A bright, welcoming room with a large double bed, bedside tables, a dressing table with mirror and soft wall lighting. Framed aviation artwork completes the space.</p>
+        <ul class="feats"><li>Large double bed</li><li>Dressing table with mirror</li><li>Bedside tables and telephone</li><li>Aviation-inspired artwork</li></ul>
+        <div class="btns">
+          <a class="btn btn-royal" href="#book" data-room="Deluxe Room">Book this room <svg class="i"><use href="#ar"/></svg></a>
+          <a class="btn btn-line" href="https://wa.me/2348095595504?text=Hello%20NAF%20Club%2C%20I%27d%20like%20to%20ask%20about%20the%20Deluxe%20Room." target="_blank" rel="noopener"><svg class="i"><use href="#chat"/></svg>Ask about rates</a>
+        </div>
+      </div>
+    </article>
+    <article id="room-2">
+      <figure class="rv"><img src="images/diplomantic.webp" alt="Diplomatic Room" loading="lazy"></figure>
+      <div class="body rv d1">
+        <div class="num">02 / 04</div>
+        <h2 class="h2">Diplomatic Room</h2>
+        <p class="muted">A calm, airy room with a generous double bed, full-length curtains and a large window that lets in natural light.</p>
+        <ul class="feats"><li>Double bed</li><li>Air-conditioning</li><li>Full-length curtains</li><li>Bedside table and wall lighting</li></ul>
+        <div class="btns">
+          <a class="btn btn-royal" href="#book" data-room="Diplomatic Room">Book this room <svg class="i"><use href="#ar"/></svg></a>
+          <a class="btn btn-line" href="https://wa.me/2348095595504?text=Hello%20NAF%20Club%2C%20I%27d%20like%20to%20ask%20about%20the%20Diplomatic%20Room." target="_blank" rel="noopener"><svg class="i"><use href="#chat"/></svg>Ask about rates</a>
+        </div>
+      </div>
+    </article>
+    <article id="room-3">
+      <figure class="rv"><img src="images/luxury_double.webp" alt="Luxury Double" loading="lazy"></figure>
+      <div class="body rv d1">
+        <div class="num">03 / 04</div>
+        <h2 class="h2">Luxury Double</h2>
+        <p class="muted">A spacious room with a separate sitting area — two leather armchairs and a coffee table — plus a wall-mounted TV.</p>
+        <ul class="feats"><li>Double bed</li><li>Sitting area with armchairs</li><li>Wall-mounted TV</li><li>Air-conditioning</li></ul>
+        <div class="btns">
+          <a class="btn btn-royal" href="#book" data-room="Luxury Double">Book this room <svg class="i"><use href="#ar"/></svg></a>
+          <a class="btn btn-line" href="https://wa.me/2348095595504?text=Hello%20NAF%20Club%2C%20I%27d%20like%20to%20ask%20about%20the%20Luxury%20Double." target="_blank" rel="noopener"><svg class="i"><use href="#chat"/></svg>Ask about rates</a>
+        </div>
+      </div>
+    </article>
+    <article id="room-4">
+      <figure class="rv"><img src="images/presidential.webp" alt="Presidential Suite" loading="lazy"></figure>
+      <div class="body rv d1">
+        <div class="num">04 / 04</div>
+        <h2 class="h2">Presidential Suite</h2>
+        <p class="muted">Our signature room: a large double bed dressed with the Air Force crest, a work desk, a full-length mirror and a wall-mounted TV.</p>
+        <ul class="feats"><li>Large double bed</li><li>Work desk and chair</li><li>Wall-mounted TV</li><li>Air-conditioning</li></ul>
+        <div class="btns">
+          <a class="btn btn-royal" href="#book" data-room="Presidential Suite">Book this room <svg class="i"><use href="#ar"/></svg></a>
+          <a class="btn btn-line" href="https://wa.me/2348095595504?text=Hello%20NAF%20Club%2C%20I%27d%20like%20to%20ask%20about%20the%20Presidential%20Suite." target="_blank" rel="noopener"><svg class="i"><use href="#chat"/></svg>Ask about rates</a>
+        </div>
+      </div>
+    </article>
+    </div>
+    <p class="note rv">Rates are available on request. Call or message us for current prices and availability.</p>
+  </div>
+</section>
+
+<section class="sec">
+  <div class="wrap">
+    <div class="head">
+      <div class="rv"><div class="eyebrow">Every stay includes</div><h2 class="h2">More than a room</h2></div>
+      <p class="muted rv d1">Guests can enjoy the club's facilities throughout their stay.</p>
+    </div>
+    <div class="stats" style="margin-top:0">
+      <div class="stat rv"><div class="n" style="font-size:24px;letter-spacing:-.02em">Restaurant</div><div class="small">Dining in a welcoming environment</div></div>
+      <div class="stat rv d1"><div class="n" style="font-size:24px;letter-spacing:-.02em">Swimming pool</div><div class="small">Outdoor pool with shaded seating</div></div>
+      <div class="stat rv d2"><div class="n" style="font-size:24px;letter-spacing:-.02em">Fitness centre</div><div class="small">Treadmills, weights and more</div></div>
+      <div class="stat rv d3"><div class="n" style="font-size:24px;letter-spacing:-.02em">24-hour desk</div><div class="small">Help around the clock</div></div>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="faq">
+  <div class="wrap faq">
+    <div class="intro rv">
+      <div class="eyebrow">FAQ</div>
+      <h2 class="h2">Booking questions</h2>
+      <p class="muted">Everything you need to know before you arrive.</p>
+      <a class="link" href="https://wa.me/2348095595504" target="_blank" rel="noopener">Ask us on WhatsApp <svg class="i"><use href="#ar"/></svg></a>
+    </div>
+    <div class="faqlist rv d1">
+      <div class="qa open"><button aria-expanded="true">How do I book a room?<span class="pm"></span></button>
+        <div class="a"><div><p>Choose your dates, guests and room in the booking bar above and press <b>Check availability</b> — it sends your request to our WhatsApp line. You can also call <a href="tel:+2348030739014">+234 803 073 9014</a>.</p></div></div></div>
+      <div class="qa"><button aria-expanded="false">What are your room rates?<span class="pm"></span></button>
+        <div class="a"><div><p>Rates are available on request. <a href="https://wa.me/2348095595504" target="_blank" rel="noopener">Message us on WhatsApp</a> or call for current prices.</p></div></div></div>
+      <div class="qa"><button aria-expanded="false">Do you offer extended stays?<span class="pm"></span></button>
+        <div class="a"><div><p>Yes. Our rooms are suitable for both short and extended stays.</p></div></div></div>
+      <div class="qa"><button aria-expanded="false">Is the front desk open at night?<span class="pm"></span></button>
+        <div class="a"><div><p>Yes. Our front desk and customer service are available 24 hours a day.</p></div></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="cta">
+  <div class="box rv">
+    <img src="images/aerial_shoot.webp" alt="" loading="lazy">
+    <div class="cta-in">
+      <div>
+        <h2 class="h1">Ready when you are</h2>
+        <p>Send us your dates and we'll confirm availability.</p>
+      </div>
+      <div class="btns">
+        <a class="btn btn-white" href="#book">Check availability <svg class="i"><use href="#ar"/></svg></a>
+        <a class="btn btn-ghost" href="tel:+2348030739014">Call us</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div class="top">
+      <div>
+        <a class="brand" href="index.html"><img src="images/naf_logo.png" alt="">NAF Club Kaduna</a>
+        <p>Your home of comfort, leisure and hospitality. Managed by NAFIL LTD.</p>
+      </div>
+      <div><h4>Explore</h4><ul><li><a href="about.html">About</a></li><li><a href="rooms.html">Rooms</a></li><li><a href="facilities.html">Facilities</a></li><li><a href="gallery.html">Gallery</a></li><li><a href="contact.html">Contact</a></li></ul></div>
+      <div><h4>Contact</h4><ul><li><a href="tel:+2348030739014">+234 803 073 9014</a></li><li><a href="tel:+2349047945000">+234 904 794 5000</a></li><li><a href="https://wa.me/2348095595504" target="_blank" rel="noopener">WhatsApp</a></li></ul></div>
+      <div><h4>Visit</h4><ul><li>16 Rabah Road</li><li>G.R.A, Kaduna North</li><li>Kaduna State, Nigeria</li></ul></div>
+    </div>
+    <div class="mark" aria-hidden="true">NAF CLUB</div>
+    <div class="bot"><span>© 2026 NAF Club Kaduna. All rights reserved.</span><span>Managed by NAFIL LTD</span></div>
+  </div>
+</footer>
+
+<a class="wa" href="https://wa.me/2348095595504" target="_blank" rel="noopener" aria-label="Chat on WhatsApp">
+  <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M17.5 14.4c-.3-.1-1.7-.8-2-.9-.3-.1-.5-.1-.7.1-.2.3-.8.9-.9 1.1-.2.2-.3.2-.6.1-.3-.1-1.2-.5-2.3-1.4-.9-.8-1.4-1.7-1.6-2-.2-.3 0-.5.1-.6l.4-.5c.1-.2.2-.3.3-.5.1-.2 0-.4 0-.5l-.9-2.2c-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.5s1.1 2.9 1.2 3.1c.1.2 2.1 3.2 5.1 4.5.7.3 1.3.5 1.7.6.7.2 1.4.2 1.9.1.6-.1 1.7-.7 1.9-1.4.2-.7.2-1.2.2-1.4-.1-.1-.3-.2-.6-.3M12 21.8c-1.8 0-3.5-.5-5-1.4l-.4-.2-3.7 1 1-3.6-.2-.4A9.8 9.8 0 0 1 12 2.2a9.8 9.8 0 0 1 0 19.6M12 0a12 12 0 0 0-10.3 18L0 24l6.2-1.6A12 12 0 1 0 12 0"/></svg>
+</a>
+
+<script src="assets/main.js"></script>
+</body>
+</html>
