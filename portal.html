@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/portal.css?v=3">
+<link rel="stylesheet" href="assets/portal.css?v=4">
 </head>
 <body>
 
@@ -23,9 +23,9 @@
     <h1 id="gateTitle">Staff portal</h1>
     <p>A demonstration of how front desk, restaurant and management staff could run day-to-day operations. It uses sample data and saves changes only in this browser.</p>
     <div class="roles" role="radiogroup" aria-label="View as">
-      <label><input type="radio" name="role" value="Front desk" checked><span><b>Front desk</b>Reservations, check-in and rooms</span></label>
-      <label><input type="radio" name="role" value="Restaurant"><span><b>Restaurant</b>Orders and table service</span></label>
-      <label><input type="radio" name="role" value="Manager"><span><b>Manager</b>Payments and reports</span></label>
+      <label class="r-fd"><input type="radio" name="role" value="Front desk" checked><span><b>Front desk</b>Arrivals, check-in and check-out, rooms and room payments</span></label>
+      <label class="r-rs"><input type="radio" name="role" value="Restaurant"><span><b>Restaurant</b>Kitchen queue, table and room-service orders, menu</span></label>
+      <label class="r-mg"><input type="radio" name="role" value="Manager"><span><b>Manager</b>Revenue, occupancy and reports, with access to everything</span></label>
     </div>
     <button class="btn primary wide" id="enter">Continue to demo <svg class="i"><use href="#i-arrow"/></svg></button>
     <p class="fine">No sign-in needed. Not connected to any live hotel system.</p>
@@ -36,14 +36,9 @@
 <div class="app" id="app" hidden>
   <aside class="side" id="side">
     <a class="s-brand" href="index.html"><img src="images/naf_logo.png" alt=""><span>NAF Club<small>Staff portal</small></span></a>
-    <nav class="s-nav" aria-label="Portal">
-      <a href="#overview" data-v="overview"><svg class="i"><use href="#i-grid"/></svg>Overview</a>
-      <a href="#reservations" data-v="reservations"><svg class="i"><use href="#i-cal"/></svg>Reservations<em id="navPending"></em></a>
-      <a href="#rooms" data-v="rooms"><svg class="i"><use href="#i-bed"/></svg>Rooms</a>
-      <a href="#restaurant" data-v="restaurant"><svg class="i"><use href="#i-dish"/></svg>Restaurant<em id="navOrders"></em></a>
-      <a href="#payments" data-v="payments"><svg class="i"><use href="#i-naira"/></svg>Payments</a>
-      <a href="#reports" data-v="reports"><svg class="i"><use href="#i-chart"/></svg>Reports</a>
-    </nav>
+    <div class="s-role" id="sRole"></div>
+    <!-- links are built per role by portal.js -->
+    <nav class="s-nav" id="sNav" aria-label="Portal"></nav>
     <div class="s-foot">
       <button class="s-link" id="resetDemo"><svg class="i"><use href="#i-reset"/></svg>Reset demo data</button>
       <a class="s-link" href="index.html"><svg class="i"><use href="#i-out"/></svg>View website</a>
@@ -89,9 +84,11 @@
   <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
   <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></symbol>
   <symbol id="i-in" viewBox="0 0 24 24"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M3 12h11M10 8l4 4-4 4"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4 2.5 20h19L12 4z"/><path d="M12 10v4.5M12 17.5h.01"/></symbol>
   <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
 </svg>
 
-<script src="assets/portal.js?v=3"></script>
+<script src="assets/portal.js?v=4"></script>
 </body>
 </html>

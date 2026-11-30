@@ -33,6 +33,18 @@
   const STATUS_ROOM = { available: 'Available', occupied: 'Occupied', cleaning: 'Cleaning', maintenance: 'Maintenance' };
   const STATUS_ORD = { new: 'New', preparing: 'Preparing', served: 'Served', paid: 'Paid' };
   const pill = (st, map) => `<span class="pill st-${st}">${map[st] || st}</span>`;
+
+  /* ---------------- roles: what each kind of staff sees ---------------- */
+  const NAV = {
+    overview: ['Overview', 'i-grid'], kitchen: ['Dashboard', 'i-grid'], reservations: ['Reservations', 'i-cal'], rooms: ['Rooms', 'i-bed'],
+    restaurant: ['Orders', 'i-dish'], menu: ['Menu', 'i-list'], payments: ['Payments', 'i-naira'], reports: ['Reports', 'i-chart'],
+  };
+  const ROLES = {
+    'Front desk': { views: ['overview', 'reservations', 'rooms', 'payments'], depts: ['Accommodation', 'Conference', 'Other'], blurb: 'Front office' },
+    'Restaurant': { views: ['kitchen', 'restaurant', 'menu', 'payments'], depts: ['Restaurant'], blurb: 'Food & beverage' },
+    'Manager': { views: ['overview', 'reservations', 'rooms', 'restaurant', 'menu', 'payments', 'reports'], depts: ['Accommodation', 'Restaurant', 'Conference', 'Other'], blurb: 'Full access' },
+  };
+  const RC = () => ROLES[role] || ROLES['Front desk'];
   const initials = n => n.split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase();
 
   /* ---------------- seed ---------------- */
@@ -90,13 +102,13 @@
     pay(TODAY, 'Maryam Ibrahim', 'R-1041', 'Accommodation', 'Transfer', 240000);
     pay(TODAY, 'Chinedu Eze', 'R-1044', 'Accommodation', 'POS', 130000);
     pay(TODAY, 'Table 2', 'O-305', 'Restaurant', 'POS', orders[4].items.reduce((s, x) => s + x.qty * x.price, 0));
-    return { v: 1, seeded: TODAY, reservations, rooms, orders, payments, nextRes: 1041 + R.length, nextOrd: 306, nextPay: pid };
+    return { v: 1, seeded: TODAY, reservations, rooms, orders, payments, nextRes: 1041 + R.length, nextOrd: 306, nextPay: pid, off: [] };
   }
 
   let S;
   const load = () => { try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.v === 1) return s; } catch (_) {} return seed(); };
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (_) {} };
-  S = load(); save();
+  S = load(); if (!S.off) S.off = []; save();   // `off` = menu items marked sold out
 
   /* ---------------- ui helpers ---------------- */
   let toastT;
@@ -234,7 +246,7 @@
         <div class="full"><label for="oW">Table or room</label><select id="oW">${opt(where, 'Table 1')}</select>
           <p class="hint">Room service is available for occupied rooms.</p></div>
         <div class="full"><label>Items <span class="small" style="text-transform:none;letter-spacing:0">(demo menu &amp; prices)</span></label>
-          <div class="menu-list">${MENU.map((m, i) => `<div class="mi"><div>${esc(m.name)}<small>${m.cat} · ${naira(m.price)}</small></div>
+          <div class="menu-list">${MENU.map((m, i) => S.off.includes(m.name) ? '' : `<div class="mi"><div>${esc(m.name)}<small>${m.cat} · ${naira(m.price)}</small></div>
             <div class="step"><button type="button" data-d="-1" data-i="${i}" aria-label="Remove one ${esc(m.name)}">−</button><span id="q${i}">0</span><button type="button" data-d="1" data-i="${i}" aria-label="Add one ${esc(m.name)}">+</button></div></div>`).join('')}</div>
           <div class="total"><span class="muted">Order total</span><b id="oTot">₦0</b></div><p class="err" id="oErr"></p></div>
         <div class="full m-foot"><button type="button" class="btn ghost" data-close>Cancel</button><button class="btn primary">Send to kitchen</button></div>
@@ -272,13 +284,15 @@
   }
 
   function payForm(pre = {}) {
-    const open = S.reservations.filter(r => ['confirmed', 'checked-in', 'pending'].includes(r.status));
+    // only roles that take room payments can link a payment to a reservation
+    const linkable = RC().depts.includes('Accommodation');
+    const open = linkable ? S.reservations.filter(r => ['confirmed', 'checked-in', 'pending'].includes(r.status)) : [];
     openModal('Record payment', `
       <form class="form" id="fPay" novalidate>
-        <div class="full"><label for="pR">For reservation</label><select id="pR"><option value="">— Not linked —</option>${open.map(r =>
+        <div class="full"${linkable ? '' : ' hidden'}><label for="pR">For reservation</label><select id="pR"><option value="">— Not linked —</option>${open.map(r =>
           `<option value="${r.id}"${r.id === pre.ref ? ' selected' : ''}>${r.id} · ${esc(r.guest)}</option>`).join('')}</select></div>
         <div class="full"><label for="pG">Paid by</label><input id="pG" value="${esc(pre.guest || '')}" placeholder="Guest or company name"></div>
-        <div><label for="pD">Department</label><select id="pD">${opt(['Accommodation', 'Restaurant', 'Conference', 'Other'], pre.dept || 'Accommodation')}</select></div>
+        <div><label for="pD">Department</label><select id="pD">${opt(RC().depts, RC().depts.includes(pre.dept) ? pre.dept : RC().depts[0])}</select></div>
         <div><label for="pM">Method</label><select id="pM">${opt(['Transfer', 'POS', 'Cash'], 'Transfer')}</select></div>
         <div class="full"><label for="pA">Amount (₦)</label><input id="pA" type="number" min="1" step="100" value="${pre.amount ? Math.round(pre.amount) : ''}" inputmode="numeric"></div>
         <div class="full"><p class="err" id="pErr"></p></div>
@@ -321,44 +335,150 @@
   const V = {};
   let role = sessionStorage.getItem('nafclub-portal-role') || 'Front desk';
 
-  V.overview = () => {
-    const n = S.rooms.length, occ = S.rooms.filter(r => r.status === 'occupied').length;
-    const arrivals = S.reservations.filter(r => r.checkIn === TODAY && ['confirmed', 'pending'].includes(r.status));
-    const departures = S.reservations.filter(r => r.checkOut === TODAY && r.status === 'checked-in');
-    const pending = S.reservations.filter(r => r.status === 'pending');
-    const todayPay = S.payments.filter(p => p.date === TODAY);
-    const byDept = d => todayPay.filter(p => p.dept === d).reduce((s, p) => s + p.amount, 0);
-    const total = todayPay.reduce((s, p) => s + p.amount, 0);
+  /* ---------- shared bits for the dashboards ---------- */
+  const sumPay = list => list.reduce((s, p) => s + p.amount, 0);
+  const greetHead = (sub, acts = '') => {
     const hr = new Date().getHours(), greet = hr < 12 ? 'Good morning' : hr < 17 ? 'Good afternoon' : 'Good evening';
+    return head(new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }),
+      `${greet}.`, `Signed in as <b>${esc(role)}</b> (demo). ${sub}`, acts);
+  };
+  const kpi = (label, icon, v, s, small) => `<div class="card kpi"><div class="top-row">${label}<svg class="i"><use href="#${icon}"/></svg></div>
+    <div class="v"${small ? ' style="font-size:28px"' : ''}>${v}</div><div class="s">${s}</div></div>`;
+  const hbars = (rows, fmt = v => v) => {
+    const m = Math.max(...rows.map(r => r[1]), 1);
+    return `<div class="hbars">${rows.map(([l, v]) => `<div class="hbar"><div class="l"><span>${l}</span><b>${fmt(v)}</b></div><div class="t"><i style="width:${v / m * 100}%"></i></div></div>`).join('')}</div>`;
+  };
+  const last7 = () => Array.from({ length: 7 }, (_, i) => addDays(TODAY, i - 6));
+  const revBars = (days, rev) => {
+    const max = Math.max(...rev, 1);
+    return `<div class="bars">${days.map((d, i) => `<div class="b${d === TODAY ? ' today' : ''}"><em>${rev[i] ? '₦' + Math.round(rev[i] / 1000) + 'k' : ''}</em><i style="height:${rev[i] / max * 100}%"></i><span>${d === TODAY ? 'Today' : new Date(d + 'T00:00').toLocaleDateString('en-GB', { weekday: 'short' })}</span></div>`).join('')}</div>`;
+  };
+
+  V.overview = () => role === 'Manager' ? managerOverview() : frontOverview();
+
+  /* ---------- FRONT DESK: arrivals, departures, room readiness ---------- */
+  function frontOverview() {
+    const n = S.rooms.length, occ = S.rooms.filter(r => r.status === 'occupied').length, ready = S.rooms.filter(r => r.status === 'available').length;
+    const arrivals = S.reservations.filter(r => r.checkIn === TODAY && ['confirmed', 'pending'].includes(r.status));
+    const departures = S.reservations.filter(r => r.checkOut <= TODAY && r.status === 'checked-in');
+    const pending = S.reservations.filter(r => r.status === 'pending');
     // what the desk needs first: today's arrivals, then requests to confirm, then departures due, then the rest
     const rank = r => r.checkIn === TODAY && r.status !== 'checked-in' ? 0 : r.status === 'pending' ? 1
       : r.status === 'checked-in' && r.checkOut <= TODAY ? 2 : r.status === 'confirmed' ? 3 : 4;
-    const recent = S.reservations.filter(r => !['cancelled', 'checked-out'].includes(r.status))
+    const next = S.reservations.filter(r => !['cancelled', 'checked-out'].includes(r.status))
       .sort((a, b) => rank(a) - rank(b) || a.checkIn.localeCompare(b.checkIn)).slice(0, 6);
-    return head(new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }),
-      `${greet}.`, `Signed in as <b>${esc(role)}</b> (demo). Here's what's happening across NAF Club today.`,
+    const fo = S.payments.filter(p => p.date === TODAY && RC().depts.includes(p.dept));
+    return greetHead("Here's the front office today.",
       `<button class="btn primary" data-do="newRes"><svg class="i"><use href="#i-plus"/></svg>New reservation</button>`) + `
     <div class="grid g4">
-      <div class="card kpi"><div class="top-row">Rooms occupied<svg class="i"><use href="#i-bed"/></svg></div><div class="v">${occ}<span class="small"> / ${n}</span></div><div class="s"><b>${Math.round(occ / n * 100)}%</b> occupancy</div></div>
-      <div class="card kpi"><div class="top-row">Arrivals today<svg class="i"><use href="#i-in"/></svg></div><div class="v">${arrivals.length}</div><div class="s">${departures.length} departure${departures.length === 1 ? '' : 's'} due</div></div>
-      <div class="card kpi"><div class="top-row">Pending requests<svg class="i"><use href="#i-cal"/></svg></div><div class="v">${pending.length}</div><div class="s">Awaiting confirmation</div></div>
-      <div class="card kpi"><div class="top-row">Takings today<svg class="i"><use href="#i-naira"/></svg></div><div class="v" style="font-size:28px">${naira(total)}</div><div class="s">${todayPay.length} payments · demo</div></div>
+      ${kpi('Rooms occupied', 'i-bed', `${occ}<span class="small"> / ${n}</span>`, `<b>${Math.round(occ / n * 100)}%</b> occupancy · ${ready} ready`)}
+      ${kpi('Arrivals today', 'i-in', arrivals.length, arrivals.length ? `${arrivals.filter(a => a.status === 'pending').length} still unconfirmed` : 'All arrivals handled')}
+      ${kpi('Departures due', 'i-out', departures.length, departures.length ? 'Guests to check out' : 'No check-outs left')}
+      ${kpi('Pending requests', 'i-cal', pending.length, 'Awaiting confirmation')}
     </div>
     <div class="grid g-main" style="margin-top:16px">
-      <div class="card"><div class="ch"><div><h3>Upcoming & in-house</h3><p>Next arrivals and current guests</p></div><a class="btn ghost sm" href="#reservations">View all →</a></div>${resTable(recent)}</div>
+      <div class="card"><div class="ch"><div><h3>Arrivals, requests &amp; departures</h3><p>What the desk needs to handle next</p></div><a class="btn ghost sm" href="#reservations">View all →</a></div>${resTable(next)}</div>
       <div class="grid" style="align-content:start">
-        <div class="card"><div class="ch"><div><h3>Room status</h3><p>${n} rooms across 4 categories</p></div><a class="btn ghost sm" href="#rooms">Manage</a></div>${roomStack()}</div>
-        <div class="card"><div class="ch"><div><h3>Today's takings</h3><p>Sample figures</p></div></div>
-          <div class="hbars">${['Accommodation', 'Restaurant', 'Conference'].map(d => { const v = byDept(d); return `<div class="hbar"><div class="l"><span>${d}</span><b>${naira(v)}</b></div><div class="t"><i style="width:${total ? v / total * 100 : 0}%"></i></div></div>`; }).join('')}</div></div>
+        <div class="card"><div class="ch"><div><h3>Room status</h3><p>${ready} room${ready === 1 ? '' : 's'} ready to let</p></div><a class="btn ghost sm" href="#rooms">Room board</a></div>${roomStack()}</div>
+        <div class="card"><div class="ch"><div><h3>Front office takings</h3><p>Rooms &amp; conference · today · sample figures</p></div><a class="btn ghost sm" href="#payments">Payments</a></div>
+          <div class="kpi"><div class="v" style="font-size:28px">${naira(sumPay(fo))}</div><div class="s">${fo.length} payment${fo.length === 1 ? '' : 's'} recorded today</div></div></div>
         <div class="card"><div class="ch"><div><h3>Quick actions</h3></div></div>
           <div class="qa">
             <button data-do="newRes"><svg class="i"><use href="#i-plus"/></svg>New reservation</button>
-            <button data-do="newOrd"><svg class="i"><use href="#i-dish"/></svg>Restaurant order</button>
+            <button data-do="nextArrival" ${arrivals.length ? '' : 'disabled'}><svg class="i"><use href="#i-in"/></svg>Next arrival</button>
             <button data-do="newPay"><svg class="i"><use href="#i-naira"/></svg>Record payment</button>
             <button data-go="rooms"><svg class="i"><use href="#i-bed"/></svg>Room board</button>
           </div></div>
       </div>
     </div>`;
+  }
+
+  /* ---------- MANAGER: performance and anything that needs a decision ---------- */
+  function managerOverview() {
+    const n = S.rooms.length, occRooms = S.rooms.filter(r => r.status === 'occupied').length, occ = occRooms / n;
+    const inHouse = S.reservations.filter(r => r.status === 'checked-in');
+    const adr = inHouse.length ? inHouse.reduce((s, r) => s + r.amount / Math.max(1, nights(r.checkIn, r.checkOut)), 0) / inHouse.length : 0;
+    const days = last7(), rev = days.map(d => sumPay(S.payments.filter(p => p.date === d)));
+    const today = rev[6], yday = rev[5], week = rev.reduce((a, b) => a + b, 0);
+    const change = yday ? Math.round((today - yday) / yday * 100) : 0;
+    const depts = ['Accommodation', 'Restaurant', 'Conference', 'Other'].map(d => [d, sumPay(S.payments.filter(p => days.includes(p.date) && p.dept === d))]).filter(x => x[1]);
+    const paidFor = id => sumPay(S.payments.filter(p => p.ref === id));
+    const owing = inHouse.map(r => [r, r.amount - paidFor(r.id)]).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]);
+    const pending = S.reservations.filter(r => r.status === 'pending');
+    const maint = S.rooms.filter(r => r.status === 'maintenance');
+    const waiting = S.orders.filter(o => o.status === 'new');
+    const pl = (k, w) => `${k} ${w}${k === 1 ? '' : 's'}`;
+    const items = [];
+    if (pending.length) items.push(['i-cal', `${pl(pending.length, 'booking request')} awaiting confirmation`, 'Reservations', '#reservations']);
+    if (owing.length) items.push(['i-naira', `${naira(owing.reduce((s, x) => s + x[1], 0))} unpaid by ${pl(owing.length, 'in-house guest')}`, `Largest balance: ${esc(owing[0][0].guest)}`, '#reservations']);
+    if (maint.length) items.push(['i-alert', `${maint.map(r => 'Room ' + r.no).join(', ')} out of service`, 'Maintenance', '#rooms']);
+    if (waiting.length) items.push(['i-dish', `${pl(waiting.length, 'restaurant order')} not started`, 'Kitchen', '#restaurant']);
+    return greetHead("Here's how the club is performing.", `<a class="btn line" href="#reports"><svg class="i"><use href="#i-chart"/></svg>Full reports</a>`) + `
+    <div class="grid g4">
+      ${kpi('Revenue today', 'i-naira', naira(today), yday ? `<b${change < 0 ? ' style="color:var(--bad)"' : ''}>${change < 0 ? '▼' : '▲'} ${Math.abs(change)}%</b> vs yesterday` : 'Sample figures', true)}
+      ${kpi('Last 7 days', 'i-chart', naira(week), `Average ${naira(week / 7)} a day`, true)}
+      ${kpi('Occupancy', 'i-bed', Math.round(occ * 100) + '%', `${occRooms} of ${n} rooms · ${inHouse.length} in-house`)}
+      ${kpi('Average room rate', 'i-cal', naira(adr), `Revenue per available room ${naira(adr * occ)}`, true)}
+    </div>
+    <div class="grid g-main" style="margin-top:16px">
+      <div class="card"><div class="ch"><div><h3>Revenue, last 7 days</h3><p>All departments · sample figures</p></div><a class="btn ghost sm" href="#reports">Reports →</a></div>${revBars(days, rev)}</div>
+      <div class="card att"><div class="ch"><div><h3>Needs attention</h3><p>${items.length ? pl(items.length, 'item') : 'Nothing waiting on you'}</p></div></div>
+        <div class="rowlist">${items.map(([ic, t, s, href]) => `<a class="ri" href="${href}"><svg class="i"><use href="#${ic}"/></svg><div class="grow"><b>${t}</b><small>${s}</small></div><svg class="i" style="color:var(--ink-3)"><use href="#i-arrow"/></svg></a>`).join('')
+          || '<div class="ri ok"><svg class="i"><use href="#i-check"/></svg><div class="grow"><b>All clear</b><small>No pending requests, balances or faults</small></div></div>'}</div></div>
+    </div>
+    <div class="grid g2" style="margin-top:16px">
+      <div class="card"><div class="ch"><div><h3>Revenue by department</h3><p>Last 7 days</p></div></div>${hbars(depts, naira)}</div>
+      <div class="card"><div class="ch"><div><h3>Occupancy by room type</h3><p>${occRooms} occupied · ${S.rooms.filter(r => r.status === 'available').length} available</p></div><a class="btn ghost sm" href="#rooms">Room board</a></div>
+        ${hbars(TYPES.map(t => { const all = S.rooms.filter(r => r.type === t.name); return [t.name, Math.round(all.filter(r => r.status === 'occupied').length / all.length * 100)]; }), v => v + '%')}</div>
+    </div>`;
+  }
+
+  /* ---------- RESTAURANT: kitchen queue, dining room, sales ---------- */
+  V.kitchen = () => {
+    const open = S.orders.filter(o => ['new', 'preparing'].includes(o.status)).sort((a, b) => a.time.localeCompare(b.time));
+    const awaiting = S.orders.filter(o => o.status === 'served');
+    const rp = S.payments.filter(p => p.date === TODAY && p.dept === 'Restaurant');
+    const paid = S.orders.filter(o => o.status === 'paid');
+    const avg = paid.length ? paid.reduce((s, o) => s + orderTotal(o), 0) / paid.length : 0;
+    const counts = {}; S.orders.forEach(o => o.items.forEach(x => counts[x.name] = (counts[x.name] || 0) + x.qty));
+    const top = Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 5);
+    const tables = Array.from({ length: 8 }, (_, i) => 'Table ' + (i + 1));
+    const atTable = t => S.orders.find(o => o.where === t && o.status !== 'paid');
+    const busy = tables.filter(atTable).length;
+    const roomSvc = S.orders.filter(o => o.where.startsWith('Room') && o.status !== 'paid');
+    return greetHead("Here's the kitchen and dining room right now.",
+      `<button class="btn primary" data-do="newOrd"><svg class="i"><use href="#i-plus"/></svg>New order</button>`) + `
+    <div class="grid g4">
+      ${kpi('In the kitchen', 'i-dish', open.length, `${open.filter(o => o.status === 'new').length} not started`)}
+      ${kpi('Awaiting payment', 'i-naira', awaiting.length, 'Served, bill not settled')}
+      ${kpi('Sales today', 'i-chart', naira(sumPay(rp)), `${rp.length} payment${rp.length === 1 ? '' : 's'} · sample figures`, true)}
+      ${kpi('Average order', 'i-list', naira(avg), 'Across paid orders', true)}
+    </div>
+    <div class="grid g-main" style="margin-top:16px">
+      <div class="card"><div class="ch"><div><h3>Kitchen queue</h3><p>Oldest order first</p></div><a class="btn ghost sm" href="#restaurant">Order board →</a></div>
+        <div class="rowlist">${open.map(o => `<div class="ri">${pill(o.status, STATUS_ORD)}<div class="grow"><b>${esc(o.where)} · ${o.items.map(x => x.qty + '× ' + esc(x.name)).join(', ')}</b><small>${o.id} · ordered ${o.time}</small></div>
+          <button class="btn ${o.status === 'new' ? 'line' : 'primary'} sm" data-ord="${o.id}">${o.status === 'new' ? 'Start' : 'Served'}</button></div>`).join('') || '<p class="empty">The kitchen is clear.</p>'}</div>
+        ${awaiting.length ? `<div class="ch" style="margin:22px 0 12px"><div><h3>Ready for the bill</h3></div></div><div class="rowlist">${awaiting.map(o => `<div class="ri"><div class="grow"><b>${esc(o.where)}</b><small>${o.id} · ${o.items.length} item${o.items.length > 1 ? 's' : ''}</small></div><span class="amt">${naira(orderTotal(o))}</span><button class="btn primary sm" data-ord="${o.id}">Take payment</button></div>`).join('')}</div>` : ''}</div>
+      <div class="grid" style="align-content:start">
+        <div class="card"><div class="ch"><div><h3>Dining room</h3><p>${busy} of ${tables.length} tables in use</p></div></div>
+          <div class="tiles" style="grid-template-columns:repeat(4,1fr)">${tables.map(t => { const o = atTable(t);
+            return `<div class="tile ${o ? 't-occupied' : 't-available'}" style="padding:10px;cursor:default;transform:none"><b style="font-size:16px">${t.replace('Table ', 'T')}</b><small style="margin:0">${o ? STATUS_ORD[o.status] : 'Free'}</small></div>`; }).join('')}</div></div>
+        <div class="card"><div class="ch"><div><h3>Most ordered</h3><p>Today</p></div><a class="btn ghost sm" href="#menu">Menu</a></div>
+          <div class="rowlist">${top.map(([nm, q], i) => `<div class="ri"><span class="rank">${i + 1}</span><div class="grow"><b>${esc(nm)}</b></div><span class="amt">${q}</span></div>`).join('')}</div></div>
+        ${roomSvc.length ? `<div class="card"><div class="ch"><div><h3>Room service</h3><p>${roomSvc.length} open</p></div></div><div class="rowlist">${roomSvc.map(o => `<div class="ri"><div class="grow"><b>${esc(o.where)}</b><small>${o.items.length} item${o.items.length > 1 ? 's' : ''} · ${STATUS_ORD[o.status]}</small></div><span class="amt">${naira(orderTotal(o))}</span></div>`).join('')}</div></div>` : ''}
+      </div>
+    </div>`;
+  };
+
+  /* ---------- MENU: mark dishes sold out ---------- */
+  V.menu = () => {
+    const cats = [...new Set(MENU.map(m => m.cat))], off = S.off.length;
+    return head('Restaurant', 'Menu', `Switch a dish off when it runs out and it disappears from new orders. ${off ? `${off} item${off > 1 ? 's' : ''} sold out.` : 'Everything is available.'} Prices are demo figures.`) + `
+    <div class="split2">${cats.map(c => `<div class="card"><div class="ch"><div><h3>${c}</h3></div></div><div class="rowlist">${MENU.filter(m => m.cat === c).map(m => {
+      const on = !S.off.includes(m.name);
+      return `<div class="ri${on ? '' : ' sold'}"><div class="grow"><b>${esc(m.name)}</b><small>${naira(m.price)}${on ? '' : ' · sold out'}</small></div>
+        <button class="sw" role="switch" aria-checked="${on}" aria-label="${esc(m.name)} available" data-menu="${esc(m.name)}"></button></div>`;
+    }).join('')}</div></div>`).join('')}</div>`;
   };
 
   let resFilter = 'all', resQuery = '';
@@ -412,9 +532,11 @@
   };
 
   V.payments = () => {
-    const today = S.payments.filter(p => p.date === TODAY), sum = l => l.reduce((s, p) => s + p.amount, 0);
+    const mine = S.payments.filter(p => RC().depts.includes(p.dept));
+    const today = mine.filter(p => p.date === TODAY), sum = l => l.reduce((s, p) => s + p.amount, 0);
     const m = k => sum(today.filter(p => p.method === k));
-    return head('Accounts', 'Payments', 'Every payment recorded across the club.',
+    const scope = { 'Front desk': 'Room, conference and other front-office payments.', Restaurant: 'Restaurant and room-service payments.', Manager: 'Every payment recorded across the club.' }[role];
+    return head('Accounts', 'Payments', scope,
       `<button class="btn primary" data-do="newPay"><svg class="i"><use href="#i-plus"/></svg>Record payment</button>`) + `
     <div class="grid g4">
       <div class="card kpi"><div class="top-row">Today<svg class="i"><use href="#i-naira"/></svg></div><div class="v" style="font-size:28px">${naira(sum(today))}</div><div class="s">${today.length} payments</div></div>
@@ -422,7 +544,7 @@
     </div>
     <div class="card" style="margin-top:16px"><div class="ch"><div><h3>Payment log</h3><p>Most recent first · sample data</p></div></div>
       <div class="tbl-wrap"><table><thead><tr><th>Date</th><th>Paid by</th><th>Reference</th><th>Department</th><th>Method</th><th style="text-align:right">Amount</th></tr></thead>
-      <tbody>${[...S.payments].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 40).map(p => `<tr>
+      <tbody>${[...mine].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 40).map(p => `<tr>
         <td class="num">${p.date === TODAY ? 'Today' : fmtD(p.date)}</td><td>${esc(p.guest)}</td><td class="small">${esc(p.ref)}</td>
         <td>${esc(p.dept)}</td><td>${esc(p.method)}</td><td class="num" style="text-align:right">${naira(p.amount)}</td></tr>`).join('')}</tbody></table></div></div>`;
   };
@@ -449,16 +571,24 @@
   };
 
   /* ---------------- router & events ---------------- */
-  const TITLES = { overview: 'Overview', reservations: 'Reservations', rooms: 'Rooms', restaurant: 'Restaurant', payments: 'Payments', reports: 'Reports' };
-  const current = () => { const h = location.hash.slice(1); return TITLES[h] ? h : 'overview'; };
+  const TITLES = Object.fromEntries(Object.entries(NAV).map(([k, v]) => [k, v[0]]));
+  // a role only reaches its own sections; anything else falls back to that role's dashboard
+  const current = () => { const h = location.hash.slice(1), allowed = RC().views; return allowed.includes(h) ? h : allowed[0]; };
+  const buildNav = () => {
+    $('sNav').innerHTML = RC().views.map(v => `<a href="#${v}" data-v="${v}"><svg class="i"><use href="#${NAV[v][1]}"/></svg>${NAV[v][0]}<em data-badge="${v}"></em></a>`).join('');
+    $('sRole').innerHTML = `<i></i><span><b>${esc(role)}</b>${RC().blurb} · demo</span>`;
+    document.body.dataset.role = role;
+  };
   function render() {
     const v = current(), main = $('view');
     main.innerHTML = V[v]();
     main.style.animation = 'none'; void main.offsetWidth; main.style.animation = '';
     $('crumb').textContent = TITLES[v]; document.title = `${TITLES[v]} · Staff Portal (Demo) — NAF Club Kaduna`;
     $$('.s-nav a').forEach(a => a.classList.toggle('on', a.dataset.v === v));
-    const p = S.reservations.filter(r => r.status === 'pending').length; $('navPending').textContent = p || '';
-    const o = S.orders.filter(x => x.status !== 'paid' && x.status !== 'served').length; $('navOrders').textContent = o || '';
+    if (location.hash.slice(1) !== v) history.replaceState(null, '', '#' + v);
+    const badge = { reservations: S.reservations.filter(r => r.status === 'pending').length,
+      restaurant: S.orders.filter(x => ['new', 'preparing'].includes(x.status)).length };
+    $$('[data-badge]').forEach(e => e.textContent = badge[e.dataset.badge] || '');
     const q = $('resQ');
     if (q) q.addEventListener('input', () => { resQuery = q.value; const pos = q.selectionStart; render(); const n = $('resQ'); n.focus(); n.setSelectionRange(pos, pos); });
   }
@@ -471,6 +601,15 @@
     if (t.dataset.do === 'newOrd') return orderForm();
     if (t.dataset.do === 'newPay') return payForm();
     if (t.dataset.go) return (location.hash = t.dataset.go);
+    if (t.dataset.do === 'nextArrival') {
+      const a = S.reservations.filter(r => r.checkIn === TODAY && ['confirmed', 'pending'].includes(r.status))[0];
+      return a && resDetail(a.id);
+    }
+    if (t.dataset.menu) {
+      const nm = t.dataset.menu, i = S.off.indexOf(nm);
+      if (i >= 0) S.off.splice(i, 1); else S.off.push(nm);
+      save(); render(); return toast(`${nm} ${i >= 0 ? 'back on the menu' : 'marked sold out'}`);
+    }
     if (t.dataset.rf) { resFilter = t.dataset.rf; return render(); }
     if (t.dataset.rmf) { roomFilter = t.dataset.rmf; return render(); }
     if (t.dataset.room) return roomDetail(t.dataset.room);
@@ -488,12 +627,12 @@
   $('scrim').addEventListener('click', () => document.body.classList.remove('nav-open'));
 
   /* ---------------- demo entry ---------------- */
-  const applyRole = () => { $('roleName').textContent = role; $('av').textContent = role[0]; };
+  const applyRole = () => { $('roleName').textContent = role; $('av').textContent = role[0]; buildNav(); };
   const enter = () => { $('gate').hidden = true; $('app').hidden = false; applyRole(); render(); };
   $('enter').addEventListener('click', () => {
     role = (document.querySelector('input[name=role]:checked') || {}).value || 'Front desk';
     sessionStorage.setItem('nafclub-portal-role', role); sessionStorage.setItem('nafclub-portal-in', '1');
-    if (!location.hash) location.hash = role === 'Restaurant' ? 'restaurant' : role === 'Manager' ? 'reports' : 'overview';
+    history.replaceState(null, '', '#' + RC().views[0]);
     enter();
   });
   $('who').addEventListener('click', () => { sessionStorage.removeItem('nafclub-portal-in'); $('app').hidden = true; $('gate').hidden = false; });
