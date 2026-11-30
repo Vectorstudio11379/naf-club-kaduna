@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Staff Portal (Demo) — NAF Club Kaduna</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="description" content="Demonstration of a staff portal for NAF Club Kaduna. Sample data only.">
+<meta name="theme-color" content="#0a1748">
+<link rel="icon" href="images/naf_logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/portal.css?v=3">
+</head>
+<body>
+
+<!-- ============ DEMO ENTRY ============ -->
+<section class="gate" id="gate" aria-labelledby="gateTitle">
+  <div class="gate-card">
+    <a class="g-brand" href="index.html"><img src="images/naf_logo.png" alt="">NAF Club Kaduna</a>
+    <span class="pill demo"><i></i>Demo</span>
+    <h1 id="gateTitle">Staff portal</h1>
+    <p>A demonstration of how front desk, restaurant and management staff could run day-to-day operations. It uses sample data and saves changes only in this browser.</p>
+    <div class="roles" role="radiogroup" aria-label="View as">
+      <label><input type="radio" name="role" value="Front desk" checked><span><b>Front desk</b>Reservations, check-in and rooms</span></label>
+      <label><input type="radio" name="role" value="Restaurant"><span><b>Restaurant</b>Orders and table service</span></label>
+      <label><input type="radio" name="role" value="Manager"><span><b>Manager</b>Payments and reports</span></label>
+    </div>
+    <button class="btn primary wide" id="enter">Continue to demo <svg class="i"><use href="#i-arrow"/></svg></button>
+    <p class="fine">No sign-in needed. Not connected to any live hotel system.</p>
+  </div>
+</section>
+
+<!-- ============ APP ============ -->
+<div class="app" id="app" hidden>
+  <aside class="side" id="side">
+    <a class="s-brand" href="index.html"><img src="images/naf_logo.png" alt=""><span>NAF Club<small>Staff portal</small></span></a>
+    <nav class="s-nav" aria-label="Portal">
+      <a href="#overview" data-v="overview"><svg class="i"><use href="#i-grid"/></svg>Overview</a>
+      <a href="#reservations" data-v="reservations"><svg class="i"><use href="#i-cal"/></svg>Reservations<em id="navPending"></em></a>
+      <a href="#rooms" data-v="rooms"><svg class="i"><use href="#i-bed"/></svg>Rooms</a>
+      <a href="#restaurant" data-v="restaurant"><svg class="i"><use href="#i-dish"/></svg>Restaurant<em id="navOrders"></em></a>
+      <a href="#payments" data-v="payments"><svg class="i"><use href="#i-naira"/></svg>Payments</a>
+      <a href="#reports" data-v="reports"><svg class="i"><use href="#i-chart"/></svg>Reports</a>
+    </nav>
+    <div class="s-foot">
+      <button class="s-link" id="resetDemo"><svg class="i"><use href="#i-reset"/></svg>Reset demo data</button>
+      <a class="s-link" href="index.html"><svg class="i"><use href="#i-out"/></svg>View website</a>
+    </div>
+  </aside>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="main">
+    <header class="top">
+      <button class="burger" id="burger" aria-label="Open menu"><span></span><span></span></button>
+      <div class="crumb"><span class="club">NAF Club Kaduna</span> <span>/</span> <b id="crumb">Overview</b></div>
+      <div class="top-r">
+        <span class="pill demo"><i></i>Demo mode</span>
+        <button class="who" id="who" title="Switch role"><span class="av" id="av">F</span><span class="who-t"><b id="roleName">Front desk</b><small>Switch role</small></span></button>
+      </div>
+    </header>
+    <div class="notice"><svg class="i"><use href="#i-info"/></svg><span><b>Demo portal.</b> Names, rooms and naira figures are sample data. Changes are saved only in this browser.</span></div>
+    <main id="view" tabindex="-1"></main>
+  </div>
+</div>
+
+<!-- modal + toast -->
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="mTitle" hidden>
+  <div class="m-card">
+    <header><h2 id="mTitle"></h2><button class="x" data-close aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button></header>
+    <div class="m-body" id="mBody"></div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></symbol>
+  <symbol id="i-bed" viewBox="0 0 24 24"><path d="M3 18V7M3 14h18v4M21 14v-2a3 3 0 0 0-3-3h-7v5"/><circle cx="7" cy="11.5" r="1.6"/></symbol>
+  <symbol id="i-dish" viewBox="0 0 24 24"><path d="M4 16h16M5.5 16a6.5 6.5 0 0 1 13 0M12 7.5V6M3 19h18"/></symbol>
+  <symbol id="i-naira" viewBox="0 0 24 24"><path d="M7 19V5l10 14V5M4.5 10h15M4.5 14h15"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol>
+  <symbol id="i-reset" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4"/></symbol>
+  <symbol id="i-out" viewBox="0 0 24 24"><path d="M7 17 17 7M8 7h9v9"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></symbol>
+  <symbol id="i-in" viewBox="0 0 24 24"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M3 12h11M10 8l4 4-4 4"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+</svg>
+
+<script src="assets/portal.js?v=3"></script>
+</body>
+</html>

@@ -308,6 +308,10 @@ html.has-cur iframe{cursor:auto!important}
   .chars .ch,.split .w>span,.reveal-img,.reveal-img img,footer .mark{opacity:1!important;transform:none!important;filter:none!important;clip-path:none!important;translate:none!important}
 }
 
+footer .bot .staff{display:inline-flex;align-items:center;gap:6px;color:rgba(255,255,255,.75);transition:color .2s}
+footer .bot .staff svg{width:14px;height:14px}
+footer .bot .staff:hover{color:var(--sky)}
+
 /* =================== INNER PAGES =================== */
 /* dark nav for pages with a white header */
 .nav.dark .brand{color:var(--ink)}
