@@ -195,6 +195,8 @@ def page(file, title, desc, header_inner, body, extra=""):
 
 {WA_FLOAT}
 {extra}
+<script src="assets/config.js?v=1"></script>
+<script src="assets/rates.js?v=1"></script>
 <script src="assets/main.js"></script>
 </body>
 </html>
@@ -328,6 +330,7 @@ def build_rooms():
       <div class="body rv d1">
         <div class="num">0{i + 1} / 04</div>
         <h2 class="h2">{name}</h2>
+        <p class="rate" data-rate="{name}">Rates on request</p>
         <p class="muted">{desc}</p>
         <ul class="feats">{''.join(f'<li>{f}</li>' for f in feats)}</ul>
         <div class="btns">
@@ -343,7 +346,7 @@ def build_rooms():
     <div class="rlist">
 {arts}
     </div>
-    <p class="note rv">Rates are available on request. Call or message us for current prices and availability.</p>
+    <p class="note rv">Rates are per room, per night. Call or message us to confirm availability before you travel.</p>
   </div>
 </section>
 
@@ -364,7 +367,7 @@ def build_rooms():
 
 {faq([
         ("How do I book a room?", f'Choose your dates, guests and room in the booking bar above and press <b>Check availability</b> — it sends your request to our WhatsApp line. You can also call <a href="tel:+2348030739014">+234 803 073 9014</a>.'),
-        ("What are your room rates?", f'Rates are available on request. <a href="{wa()}" target="_blank" rel="noopener">Message us on WhatsApp</a> or call for current prices.'),
+        ("What are your room rates?", f'Current nightly rates are shown with each room above. Rates can change, so we confirm the price when you book. Where a room says "Rates on request", <a href="{wa()}" target="_blank" rel="noopener">message us on WhatsApp</a> or call.'),
         ("Do you offer extended stays?", "Yes. Our rooms are suitable for both short and extended stays."),
         ("Is the front desk open at night?", "Yes. Our front desk and customer service are available 24 hours a day."),
     ], "Booking questions", "Everything you need to know before you arrive.")}

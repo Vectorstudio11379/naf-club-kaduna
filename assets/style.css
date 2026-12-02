@@ -312,6 +312,15 @@ footer .bot .staff{display:inline-flex;align-items:center;gap:6px;color:rgba(255
 footer .bot .staff svg{width:14px;height:14px}
 footer .bot .staff:hover{color:var(--sky)}
 
+/* live room rates (filled by rates.js) */
+.price{margin-top:8px;font-size:14px;color:var(--ink-3)}
+.price.has-rate{color:var(--ink)}
+.price b{font-weight:600;color:var(--royal)}
+.price span,.rate span{color:var(--ink-3);font-size:.9em}
+.rate{margin-top:12px;font-size:16px;color:var(--ink-3)}
+.rate.has-rate{color:var(--ink)}
+.rate b{font-weight:600;font-size:26px;letter-spacing:-.02em;color:var(--royal)}
+
 /* =================== INNER PAGES =================== */
 /* dark nav for pages with a white header */
 .nav.dark .brand{color:var(--ink)}

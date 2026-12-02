@@ -3,32 +3,71 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Staff Portal (Demo) — NAF Club Kaduna</title>
+<title>Staff Portal — NAF Club Kaduna</title>
 <meta name="robots" content="noindex, nofollow">
-<meta name="description" content="Demonstration of a staff portal for NAF Club Kaduna. Sample data only.">
+<meta name="description" content="Staff portal for NAF Club Kaduna: reservations, rooms, restaurant, prices, payments and reports.">
 <meta name="theme-color" content="#0a1748">
 <link rel="icon" href="images/naf_logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/portal.css?v=4">
+<link rel="stylesheet" href="assets/portal.css?v=6">
 </head>
 <body>
 
-<!-- ============ DEMO ENTRY ============ -->
-<section class="gate" id="gate" aria-labelledby="gateTitle">
+<!-- ============ ENTRY ============ -->
+<section class="gate" id="gate" aria-label="Staff portal entry" hidden>
   <div class="gate-card">
     <a class="g-brand" href="index.html"><img src="images/naf_logo.png" alt="">NAF Club Kaduna</a>
-    <span class="pill demo"><i></i>Demo</span>
-    <h1 id="gateTitle">Staff portal</h1>
-    <p>A demonstration of how front desk, restaurant and management staff could run day-to-day operations. It uses sample data and saves changes only in this browser.</p>
-    <div class="roles" role="radiogroup" aria-label="View as">
-      <label class="r-fd"><input type="radio" name="role" value="Front desk" checked><span><b>Front desk</b>Arrivals, check-in and check-out, rooms and room payments</span></label>
-      <label class="r-rs"><input type="radio" name="role" value="Restaurant"><span><b>Restaurant</b>Kitchen queue, table and room-service orders, menu</span></label>
-      <label class="r-mg"><input type="radio" name="role" value="Manager"><span><b>Manager</b>Revenue, occupancy and reports, with access to everything</span></label>
+
+    <!-- demo mode: pick a role -->
+    <div id="gateDemo" hidden>
+      <span class="pill demo"><i></i>Demo</span>
+      <h1>Staff portal</h1>
+      <p>A demonstration of how front desk, restaurant and management staff run day-to-day operations. It uses sample data and saves changes only in this browser.</p>
+      <div class="roles" role="radiogroup" aria-label="View as">
+        <label class="r-fd"><input type="radio" name="role" value="Front desk" checked><span><b>Front desk</b>Arrivals, check-in and check-out, rooms and room payments</span></label>
+        <label class="r-rs"><input type="radio" name="role" value="Restaurant"><span><b>Restaurant</b>Kitchen queue, table and room-service orders, menu</span></label>
+        <label class="r-mg"><input type="radio" name="role" value="Manager"><span><b>Manager</b>Prices, revenue reports and staff, with access to everything</span></label>
+      </div>
+      <button class="btn primary wide" id="enter">Continue to demo <svg class="i"><use href="#i-arrow"/></svg></button>
+      <p class="fine">No sign-in needed. Not connected to any live hotel system.</p>
     </div>
-    <button class="btn primary wide" id="enter">Continue to demo <svg class="i"><use href="#i-arrow"/></svg></button>
-    <p class="fine">No sign-in needed. Not connected to any live hotel system.</p>
+
+    <!-- live mode: sign in -->
+    <form id="gateIn" class="g-form" novalidate hidden>
+      <h1>Staff sign in</h1>
+      <p>Use the email and password for your NAF Club staff account.</p>
+      <div id="fIn" class="g-fields" role="group" aria-label="Sign in">
+        <label for="inEmail">Email</label><input id="inEmail" type="email" autocomplete="username" required>
+        <label for="inPw">Password</label><input id="inPw" type="password" autocomplete="current-password" required>
+        <p class="err" id="inErr" role="alert"></p>
+        <button class="btn primary wide" id="inBtn" type="submit">Sign in</button>
+      </div>
+      <p class="fine">New staff member? <button type="button" class="link-b" data-gate="gateUp">Request access</button></p>
+    </form>
+
+    <!-- live mode: request access -->
+    <form id="gateUp" class="g-form" novalidate hidden>
+      <h1>Request access</h1>
+      <p>Create your staff account. A manager will approve it and choose your role.</p>
+      <div id="fUp" class="g-fields" role="group" aria-label="Request access">
+        <label for="upName">Full name</label><input id="upName" autocomplete="name" required>
+        <label for="upEmail">Work email</label><input id="upEmail" type="email" autocomplete="username" required>
+        <label for="upPw">Choose a password</label><input id="upPw" type="password" autocomplete="new-password" minlength="8" required>
+        <p class="err" id="upErr" role="alert"></p>
+        <button class="btn primary wide" id="upBtn" type="submit">Request access</button>
+      </div>
+      <p class="fine">Already approved? <button type="button" class="link-b" data-gate="gateIn">Sign in</button></p>
+    </form>
+
+    <!-- live mode: waiting for approval -->
+    <div id="gateWait" hidden>
+      <span class="pill st-pending">Awaiting approval</span>
+      <h1>Almost there</h1>
+      <p id="waitMsg">A manager needs to approve your access.</p>
+      <button class="btn line wide" id="waitOut" type="button">Back to sign in</button>
+    </div>
   </div>
 </section>
 
@@ -40,7 +79,7 @@
     <!-- links are built per role by portal.js -->
     <nav class="s-nav" id="sNav" aria-label="Portal"></nav>
     <div class="s-foot">
-      <button class="s-link" id="resetDemo"><svg class="i"><use href="#i-reset"/></svg>Reset demo data</button>
+      <button class="s-link demo-only" id="resetDemo"><svg class="i"><use href="#i-reset"/></svg>Reset demo data</button>
       <a class="s-link" href="index.html"><svg class="i"><use href="#i-out"/></svg>View website</a>
     </div>
   </aside>
@@ -51,11 +90,11 @@
       <button class="burger" id="burger" aria-label="Open menu"><span></span><span></span></button>
       <div class="crumb"><span class="club">NAF Club Kaduna</span> <span>/</span> <b id="crumb">Overview</b></div>
       <div class="top-r">
-        <span class="pill demo"><i></i>Demo mode</span>
-        <button class="who" id="who" title="Switch role"><span class="av" id="av">F</span><span class="who-t"><b id="roleName">Front desk</b><small>Switch role</small></span></button>
+        <span class="pill demo" id="modePill"><i></i>Demo mode</span>
+        <button class="who" id="who" title="Switch role"><span class="av" id="av">F</span><span class="who-t"><b id="roleName">Front desk</b><small id="whoSub">Switch role</small></span></button>
       </div>
     </header>
-    <div class="notice"><svg class="i"><use href="#i-info"/></svg><span><b>Demo portal.</b> Names, rooms and naira figures are sample data. Changes are saved only in this browser.</span></div>
+    <div class="notice demo-only"><svg class="i"><use href="#i-info"/></svg><span><b>Demo portal.</b> Names, rooms and naira figures are sample data. Changes are saved only in this browser.</span></div>
     <main id="view" tabindex="-1"></main>
   </div>
 </div>
@@ -87,8 +126,18 @@
   <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></symbol>
   <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4 2.5 20h19L12 4z"/><path d="M12 10v4.5M12 17.5h.01"/></symbol>
   <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-tag" viewBox="0 0 24 24"><path d="M3.5 12.5V4.5a1 1 0 0 1 1-1h8l8 8-9 9-8-8z"/><circle cx="8" cy="8" r="1.5"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></symbol>
 </svg>
 
-<script src="assets/portal.js?v=4"></script>
+<!-- config (Supabase keys) → data layer → portal -->
+<script src="assets/config.js?v=1"></script>
+<script>
+  // load the Supabase client only when keys are configured
+  if ((window.NAFCLUB_CONFIG || {}).supabaseUrl) document.write('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"><\/script>');
+</script>
+<script src="assets/data.js?v=1"></script>
+<script src="assets/portal.js?v=6"></script>
 </body>
 </html>
