@@ -239,8 +239,10 @@
     const open = linkable ? S.reservations.filter(r => ['confirmed', 'checked-in', 'pending'].includes(r.status)) : [];
     openModal('Record payment', `
       <form class="form" id="fPay" novalidate>
-        <div class="full"${linkable ? '' : ' hidden'}><label for="pR">For reservation</label><select id="pR"><option value="">— Not linked —</option>${open.map(r =>
-          `<option value="${r.id}"${r.id === pre.reservationId ? ' selected' : ''}>${rc(r)} · ${esc(r.guest)}</option>`).join('')}</select></div>
+        <div class="full"${linkable ? '' : ' hidden'}><label for="pR">For reservation <span class="small" style="text-transform:none;letter-spacing:0">(optional)</span></label><select id="pR"><option value="">No reservation (walk-in, conference, other)</option>${open.map(r =>
+          `<option value="${r.id}"${r.id === pre.reservationId ? ' selected' : ''}>${rc(r)} · ${esc(r.guest)} · ${esc(r.type)} · ${STATUS_RES[r.status]}</option>`).join('')}</select>
+          <p class="hint">${open.length ? `Lists the ${open.length} reservation${open.length > 1 ? 's' : ''} that ${open.length > 1 ? 'are' : 'is'} pending, confirmed or checked in. Linking keeps the guest's balance up to date.`
+            : 'There are no open reservations yet. To link a room payment, create the booking under <b>Reservations</b> first, or save this payment without one.'}</p></div>
         <div class="full"><label for="pG">Paid by</label><input id="pG" value="${esc(pre.guest || '')}" placeholder="Guest or company name"></div>
         <div><label for="pD">Department</label><select id="pD">${opt(RC().depts, RC().depts.includes(pre.dept) ? pre.dept : RC().depts[0])}</select></div>
         <div><label for="pM">Method</label><select id="pM">${opt(['Transfer', 'POS', 'Cash'], 'Transfer')}</select></div>
