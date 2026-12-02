@@ -124,10 +124,16 @@ create or replace function public.log_price_change() returns trigger
 language plpgsql security definer set search_path = public as $$
 declare who text := (select coalesce(nullif(full_name, ''), email) from public.staff where user_id = auth.uid());
 begin
-  if tg_table_name = 'room_types' and new.rate is distinct from old.rate then
-    insert into public.price_history (item, kind, old_price, new_price, changed_by) values (new.name, 'Room rate', old.rate, new.rate, who);
-  elsif tg_table_name = 'menu_items' and new.price is distinct from old.price then
-    insert into public.price_history (item, kind, old_price, new_price, changed_by) values (new.name, 'Menu', old.price, new.price, who);
+  -- check the table first: room_types has "rate", menu_items has "price", and
+  -- referring to a column the row doesn't have is an error even inside a false condition
+  if tg_table_name = 'room_types' then
+    if new.rate is distinct from old.rate then
+      insert into public.price_history (item, kind, old_price, new_price, changed_by) values (new.name, 'Room rate', old.rate, new.rate, who);
+    end if;
+  elsif tg_table_name = 'menu_items' then
+    if new.price is distinct from old.price then
+      insert into public.price_history (item, kind, old_price, new_price, changed_by) values (new.name, 'Menu', old.price, new.price, who);
+    end if;
   end if;
   new.updated_at := now();
   return new;

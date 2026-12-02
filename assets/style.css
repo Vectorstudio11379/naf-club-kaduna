@@ -321,6 +321,26 @@ footer .bot .staff:hover{color:var(--sky)}
 .rate.has-rate{color:var(--ink)}
 .rate b{font-weight:600;font-size:26px;letter-spacing:-.02em;color:var(--royal)}
 
+/* room pages: amenities and "other rooms" */
+.amen{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.am{position:relative;display:flex;align-items:center;gap:14px;padding:18px 18px;border-radius:16px;background:var(--sky-50);font-size:16px;font-weight:500;letter-spacing:-.01em;transition:background .25s,transform .35s var(--ease)}
+.am .ai{width:44px;height:44px;flex:none;border-radius:12px;background:#fff;display:grid;place-items:center;color:var(--royal);box-shadow:0 1px 2px rgba(13,26,58,.06)}
+.am .ai svg{width:22px;height:22px}
+.amen.club .am{background:#fff;box-shadow:inset 0 0 0 1px var(--line)}
+.amen.club .am .ai{background:var(--sky-50);box-shadow:none}
+a.am:hover{transform:translateY(-2px);box-shadow:inset 0 0 0 1px var(--royal)}
+a.am .go{margin-left:auto;color:var(--ink-3);transition:color .25s,transform .35s var(--ease)}
+a.am:hover .go{color:var(--royal);transform:translate(2px,-2px)}
+.room-lead p+p{margin-top:12px}
+.room-lead .rate{margin-top:0}
+.room-lead .btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+.phead .top .room-lead{max-width:440px}
+.rooms.three{grid-template-columns:repeat(3,1fr)}
+.room-pic{display:block;border-radius:20px}
+.rlist .h2 a{transition:color .25s}
+.rlist .h2 a:hover{color:var(--royal)}
+.head .muted p+p{margin-top:12px}
+
 /* =================== INNER PAGES =================== */
 /* dark nav for pages with a white header */
 .nav.dark .brand{color:var(--ink)}
@@ -515,6 +535,13 @@ body.menu-open .nav .btn,body.menu-open .fnav{opacity:0;pointer-events:none}
   .fnav{width:calc(100% - 24px);justify-content:space-between;height:54px}
   .fnav .btn{height:42px}
 }
+@media (max-width:860px){
+  .rooms.three{grid-template-columns:1fr 1fr}
+  .amen{grid-template-columns:1fr 1fr;gap:10px}
+  .am{padding:14px;font-size:14px;gap:10px}
+  .am .ai{width:38px;height:38px}
+}
 @media (max-width:520px){
-  .rooms{grid-template-columns:1fr}
+  .rooms,.rooms.three{grid-template-columns:1fr}
+  .amen{grid-template-columns:1fr}
 }

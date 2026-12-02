@@ -24,6 +24,24 @@ SYMBOLS = """<svg width="0" height="0" style="position:absolute" aria-hidden="tr
   <symbol id="pin" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></symbol>
   <symbol id="phone" viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></symbol>
   <symbol id="chat" viewBox="0 0 24 24"><path d="M20 11.5a8.5 8.5 0 0 1-12.6 7.4L3 20l1.2-4.2A8.5 8.5 0 1 1 20 11.5z"/></symbol>
+  <symbol id="am-bed" viewBox="0 0 24 24"><path d="M3 18V7M3 14h18v4M21 14v-2a3 3 0 0 0-3-3h-7v5"/><circle cx="7" cy="11.5" r="1.6"/></symbol>
+  <symbol id="am-ac" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="7" rx="2"/><path d="M7 9h10M8 15v3M12 15v4M16 15v3"/></symbol>
+  <symbol id="am-tv" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8"/></symbol>
+  <symbol id="am-desk" viewBox="0 0 24 24"><path d="M3 9h18M5 9v10M19 9v10M13 9v5h6"/></symbol>
+  <symbol id="am-phone" viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></symbol>
+  <symbol id="am-mirror" viewBox="0 0 24 24"><ellipse cx="12" cy="10" rx="5" ry="7"/><path d="M12 17v4M8 21h8"/></symbol>
+  <symbol id="am-lamp" viewBox="0 0 24 24"><path d="M8 4h8l3 8H5zM12 12v8M8 20h8"/></symbol>
+  <symbol id="am-sofa" viewBox="0 0 24 24"><path d="M5 11V8a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v3"/><path d="M3 11h18v6H3zM5 17v2M19 17v2"/></symbol>
+  <symbol id="am-window" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="1"/><path d="M12 3v18M4 12h16"/></symbol>
+  <symbol id="am-frame" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="1"/><path d="m6 16 4-5 3 3 2-2 3 4"/></symbol>
+  <symbol id="am-towel" viewBox="0 0 24 24"><path d="M6 4h12v16H6zM6 9h12M10 14h4"/></symbol>
+  <symbol id="am-table" viewBox="0 0 24 24"><path d="M4 9h16M7 9v10M17 9v10M4 9l2-3h12l2 3"/></symbol>
+  <symbol id="am-dish" viewBox="0 0 24 24"><path d="M4 16h16M5.5 16a6.5 6.5 0 0 1 13 0M12 7.5V6M3 19h18"/></symbol>
+  <symbol id="am-pool" viewBox="0 0 24 24"><path d="M8 14V6a2 2 0 0 1 4 0M14 14V6a2 2 0 0 1 4 0M8 9h10"/><path d="M3 18c2 0 2-1.5 4.5-1.5S10 18 12 18s2-1.5 4.5-1.5S19 18 21 18"/></symbol>
+  <symbol id="am-gym" viewBox="0 0 24 24"><path d="M6 8v8M18 8v8M3 10v4M21 10v4M6 12h12"/></symbol>
+  <symbol id="am-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="am-meet" viewBox="0 0 24 24"><circle cx="12" cy="7" r="3"/><path d="M4 19v-1a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v1"/></symbol>
+  <symbol id="am-park" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M10 16V8h3a2.5 2.5 0 0 1 0 5h-3"/></symbol>
 </svg>"""
 
 WA_FLOAT = f"""<a class="wa" href="{wa()}" target="_blank" rel="noopener" aria-label="Chat on WhatsApp">
@@ -119,6 +137,11 @@ def cta(title, text, primary=("Book a stay", "rooms.html#book")):
 </section>"""
 
 
+def booking(selected=None):
+    opts = "".join(f"<option{' selected' if n == selected else ''}>{n}</option>" for n in ("Deluxe Room", "Diplomatic Room", "Luxury Double", "Presidential Suite"))
+    return BOOKING.replace('<select id="bkRoom"><option>Deluxe Room</option><option>Diplomatic Room</option><option>Luxury Double</option><option>Presidential Suite</option></select>', f'<select id="bkRoom">{opts}</select>')
+
+
 BOOKING = """<section class="booking inline" id="book" aria-label="Check availability">
   <form id="bookBar" novalidate>
     <div class="f"><label for="bkIn">Check-in</label><input type="date" id="bkIn" required></div>
@@ -165,7 +188,7 @@ def phead(crumb, title, lead, cover=None, cover_alt=""):
   </div>"""
 
 
-def page(file, title, desc, header_inner, body, extra=""):
+def page(file, title, desc, header_inner, body, extra="", nav_page=None):
     html = f"""<!doctype html>
 <html lang="en">
 <head>
@@ -178,14 +201,14 @@ def page(file, title, desc, header_inner, body, extra=""):
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/style.css?v=3">
 </head>
 <body>
-{top_chrome(file)}
+{top_chrome(nav_page or file)}
 {SYMBOLS}
 
 <header class="phead">
-{main_nav(file)}
+{main_nav(nav_page or file)}
 {header_inner}
 </header>
 
@@ -197,7 +220,7 @@ def page(file, title, desc, header_inner, body, extra=""):
 {extra}
 <script src="assets/config.js?v=2"></script>
 <script src="assets/rates.js?v=2"></script>
-<script src="assets/main.js"></script>
+<script src="assets/main.js?v=3"></script>
 </body>
 </html>
 """
@@ -247,6 +270,112 @@ ROOMS = [
      "Our signature room: a large double bed dressed with the Air Force crest, a work desk, a full-length mirror and a wall-mounted TV.",
      ["Large double bed", "Work desk and chair", "Wall-mounted TV", "Air-conditioning"]),
 ]
+
+ROOM_META = {
+    "Deluxe Room": ("deluxe", [
+        "The Deluxe Room is a bright, welcoming space for a comfortable night's rest, whether you are in Kaduna for one night or a week.",
+        "Soft wall lights, warm wood furniture and a framed print of the Bulldog trainer aircraft give it a calm, personal feel."],
+        [("am-bed", "Large double bed"), ("am-mirror", "Dressing table with mirror"), ("am-table", "Bedside tables"),
+         ("am-phone", "Telephone"), ("am-lamp", "Wall reading lights"), ("am-frame", "Aviation artwork"), ("am-towel", "Fresh towels")]),
+    "Diplomatic Room": ("diplomatic", [
+        "The Diplomatic Room is calm and airy, with a generous double bed and a large window that lets in plenty of natural light.",
+        "Full-length curtains and air-conditioning keep it cool and quiet, day or night."],
+        [("am-bed", "Double bed"), ("am-ac", "Air-conditioning"), ("am-window", "Large window"), ("am-window", "Full-length curtains"),
+         ("am-table", "Bedside table"), ("am-lamp", "Wall lighting"), ("am-towel", "Fresh towels")]),
+    "Luxury Double": ("luxury-double", [
+        "The Luxury Double gives you room to relax: a separate sitting area with two leather armchairs and a coffee table, and a wall-mounted TV.",
+        "Air-conditioning and a framed print of the Puma helicopter complete a spacious, comfortable room."],
+        [("am-bed", "Double bed"), ("am-ac", "Air-conditioning"), ("am-tv", "Wall-mounted TV"), ("am-sofa", "Sitting area with armchairs"),
+         ("am-table", "Coffee table"), ("am-frame", "Aviation artwork"), ("am-towel", "Fresh towels")]),
+    "Presidential Suite": ("presidential", [
+        "The Presidential Suite is our signature room, with a large double bed dressed in cushions bearing the Air Force crest.",
+        "A work desk, full-length mirror, wall-mounted TV and a framed print of the Falcon 7X jet make it ideal for longer or business stays."],
+        [("am-bed", "Large double bed"), ("am-ac", "Air-conditioning"), ("am-tv", "Wall-mounted TV"), ("am-desk", "Work desk and chair"),
+         ("am-mirror", "Full-length mirror"), ("am-frame", "Aviation artwork"), ("am-towel", "Fresh towels")]),
+}
+# shared club amenities (only facilities we have photos of), linked to the Facilities page
+CLUB_AMENITIES = [
+    ("am-dish", "Restaurant", "facilities.html#restaurant"), ("am-pool", "Swimming pool", "facilities.html#pool"),
+    ("am-gym", "Fitness centre", "facilities.html#fitness"), ("am-meet", "Conference facilities", "facilities.html#conference"),
+    ("am-clock", "24-hour front desk", "facilities.html#front-desk"), ("am-park", "On-site parking", "gallery.html"),
+]
+room_url = lambda name: f"room-{ROOM_META[name][0]}.html"
+
+
+def amen_grid(items, cls=""):
+    out = []
+    for i, it in enumerate(items):
+        ic, label = it[0], it[1]
+        inner = f'<span class="ai"><svg class="i"><use href="#{ic}"/></svg></span><span>{label}</span>'
+        d = f' d{i % 4}' if i % 4 else ''
+        out.append(f'<a class="am rv{d}" href="{it[2]}">{inner}<svg class="i go"><use href="#aru"/></svg></a>' if len(it) > 2
+                   else f'<div class="am rv{d}">{inner}</div>')
+    return f'<div class="amen{cls}">' + "".join(out) + '</div>'
+
+
+def build_room_pages():
+    for i, (name, img, desc, feats) in enumerate(ROOMS):
+        slug, story, amenities = ROOM_META[name]
+        others = [r for r in ROOMS if r[0] != name]
+        head = f"""  <div class="wrap">
+    <div class="top">
+      <div>
+        <nav class="crumb" aria-label="Breadcrumb"><a href="index.html">Home</a>/<a href="rooms.html">Rooms</a>/<span>{name}</span></nav>
+        <h1>{name}</h1>
+      </div>
+      <div class="lead room-lead">
+        <p class="rate" data-rate="{name}">Rates on request</p>
+        <p>{desc}</p>
+        <div class="btns"><a class="btn btn-royal" href="#book">Book this room <svg class="i"><use href="#ar"/></svg></a>
+          <a class="btn btn-line" href="{wa(f"Hello NAF Club, I'd like to ask about the {name}.")}" target="_blank" rel="noopener"><svg class="i"><use href="#chat"/></svg>Ask a question</a></div>
+      </div>
+    </div>
+    <figure class="cover"><img src="images/{img}" alt="{name} at NAF Club Kaduna"></figure>
+  </div>"""
+        cards = "\n".join(f"""      <a class="room rv{' d' + str(j) if j else ''}" href="{room_url(n)}">
+        <figure><img src="images/{im}" alt="{n}" loading="lazy"><span class="go"><svg class="i"><use href="#aru"/></svg></span></figure>
+        <div class="meta"><h3 class="h3">{n}</h3><span class="num">0{ROOMS.index((n, im, d, f)) + 1}</span></div>
+        <p class="small">{" · ".join(f[:2])}</p>
+        <p class="price" data-rate="{n}">Rates on request</p>
+      </a>""" for j, (n, im, d, f) in enumerate(others))
+        body = f"""{booking(name)}
+
+<section class="sec">
+  <div class="wrap">
+    <div class="head">
+      <div class="rv"><div class="eyebrow">In the room</div><h2 class="h2">Room amenities</h2></div>
+      <div class="muted rv d1">{"".join(f"<p>{para}</p>" for para in story)}</div>
+    </div>
+    {amen_grid(amenities)}
+  </div>
+</section>
+
+<section class="sec">
+  <div class="wrap">
+    <div class="head">
+      <div class="rv"><div class="eyebrow">At the club</div><h2 class="h2">Included with your stay</h2></div>
+      <p class="muted rv d1">Every guest can use the club's facilities throughout their stay.</p>
+    </div>
+    {amen_grid(CLUB_AMENITIES, " club")}
+    <p class="note rv">Rates are per room, per night. Call or message us to confirm availability before you travel.</p>
+  </div>
+</section>
+
+<section class="sec">
+  <div class="wrap">
+    <div class="head">
+      <div class="rv"><div class="eyebrow">Other rooms</div><h2 class="h2">Compare our rooms</h2></div>
+      <p class="muted rv d1"><a class="link" href="rooms.html">See all rooms <svg class="i"><use href="#ar"/></svg></a></p>
+    </div>
+    <div class="rooms three">
+{cards}
+    </div>
+  </div>
+</section>
+
+{cta(f"Stay in the {name}", "Send us your dates and we'll confirm availability.", ("Check availability", "#book"))}"""
+        page(room_url(name), name, f"{name} at NAF Club Kaduna: {desc}", head, body, nav_page="rooms.html")
+
 
 GALLERY = [
     ("aerial_shoot", "Aerial view of the NAF Club compound", "grounds"),
@@ -326,16 +455,16 @@ def build_about():
 
 def build_rooms():
     arts = "\n".join(f"""    <article id="room-{i + 1}">
-      <figure class="rv"><img src="images/{img}" alt="{name}" loading="lazy"></figure>
+      <a class="rv room-pic" href="{room_url(name)}" aria-label="View the {name}"><figure><img src="images/{img}" alt="{name}" loading="lazy"></figure></a>
       <div class="body rv d1">
         <div class="num">0{i + 1} / 04</div>
-        <h2 class="h2">{name}</h2>
+        <h2 class="h2"><a href="{room_url(name)}">{name}</a></h2>
         <p class="rate" data-rate="{name}">Rates on request</p>
         <p class="muted">{desc}</p>
         <ul class="feats">{''.join(f'<li>{f}</li>' for f in feats)}</ul>
         <div class="btns">
           <a class="btn btn-royal" href="#book" data-room="{name}">Book this room <svg class="i"><use href="#ar"/></svg></a>
-          <a class="btn btn-line" href="{wa(f"Hello NAF Club, I'd like to ask about the {name}.")}" target="_blank" rel="noopener"><svg class="i"><use href="#chat"/></svg>Ask about rates</a>
+          <a class="btn btn-line" href="{room_url(name)}">View room &amp; amenities</a>
         </div>
       </div>
     </article>""" for i, (name, img, desc, feats) in enumerate(ROOMS))
@@ -489,9 +618,11 @@ def sync_home():
     s = re.sub(r'  <nav class="nav" aria-label="Main">.*?</nav>', lambda m: main_nav("index.html", dark=False), s, count=1, flags=re.S)
     s = re.sub(r'<footer>.*?</footer>', lambda m: FOOTER, s, count=1, flags=re.S)
     s = s.replace('<div id="faqList" class="rv d1">', '<div id="faqList" class="faqlist rv d1">')
+    for name in ROOM_META:   # home room cards open that room's page
+        s = re.sub(rf'<a class="room([^"]*)" href="[^"]*" data-room="{re.escape(name)}">', rf'<a class="room\1" href="{room_url(name)}" data-room="{name}">', s)
     p.write_text(s, encoding="utf-8")
     print("synced index.html")
 
 
 if __name__ == "__main__":
-    build_about(); build_rooms(); build_facilities(); build_gallery(); build_contact(); sync_home()
+    build_about(); build_rooms(); build_room_pages(); build_facilities(); build_gallery(); build_contact(); sync_home()
