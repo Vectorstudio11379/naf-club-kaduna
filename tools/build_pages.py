@@ -195,8 +195,8 @@ def page(file, title, desc, header_inner, body, extra=""):
 
 {WA_FLOAT}
 {extra}
-<script src="assets/config.js?v=1"></script>
-<script src="assets/rates.js?v=1"></script>
+<script src="assets/config.js?v=2"></script>
+<script src="assets/rates.js?v=2"></script>
 <script src="assets/main.js"></script>
 </body>
 </html>

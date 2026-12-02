@@ -18,8 +18,10 @@
   async function fetchRates() {
     const rates = {};
     if (cfg.supabaseUrl && cfg.supabaseAnonKey) {
-      const res = await fetch(`${cfg.supabaseUrl}/rest/v1/room_types?select=name,rate&published=eq.true`,
-        { headers: { apikey: cfg.supabaseAnonKey, Authorization: 'Bearer ' + cfg.supabaseAnonKey } });
+      // works with the new publishable key (sb_publishable_…) and the older anon key (a JWT starting eyJ…)
+      const headers = { apikey: cfg.supabaseAnonKey };
+      if (cfg.supabaseAnonKey.startsWith('eyJ')) headers.Authorization = 'Bearer ' + cfg.supabaseAnonKey;
+      const res = await fetch(`${cfg.supabaseUrl}/rest/v1/room_types?select=name,rate&published=eq.true`, { headers });
       if (res.ok) (await res.json()).forEach(t => rates[t.name] = +t.rate);
     } else {
       try { const s = JSON.parse(localStorage.getItem('nafclub-portal-demo-v2')); (s && s.types || []).forEach(t => { if (t.published) rates[t.name] = t.rate; }); } catch (_) {}

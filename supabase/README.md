@@ -4,10 +4,10 @@ Until these steps are done, the staff portal runs in **demo mode**, with sample 
 
 ## 1. Create the project (you)
 1. Sign up at <https://supabase.com> and create a new project. Pick a region close to Nigeria, for example *West EU* or *Central EU*.
-2. In the project, open **Project Settings → API** and copy:
+2. Click **Connect** at the top of the project dashboard, or open **Project Settings → API Keys**, and copy:
    - **Project URL**, for example `https://abcdxyz.supabase.co`
-   - **anon public** key
-   - Do **not** share or use the `service_role` key.
+   - **Publishable key**, which starts with `sb_publishable_`. Older projects call this the **anon** key, which starts with `eyJ`. Either works.
+   - Do **not** share or use the **secret** key (`sb_secret_…`) or the old `service_role` key.
 
 ## 2. Create the database
 1. Open **SQL Editor → New query**.
@@ -21,11 +21,11 @@ Put the two values into [`assets/config.js`](../assets/config.js):
 ```js
 window.NAFCLUB_CONFIG = {
   supabaseUrl: 'https://abcdxyz.supabase.co',
-  supabaseAnonKey: 'eyJhbGciOi…',
+  supabaseAnonKey: 'sb_publishable_…',
 };
 ```
 
-The anon key is meant to be public. What anyone can read or change is controlled by the rules in `schema.sql`. For example, the public website can only read *published* room rates.
+The publishable key is meant to be public. What anyone can read or change is controlled by the rules in `schema.sql`. For example, the public website can only read *published* room rates.
 
 ## 4. Make the first manager
 1. Open the portal (`portal.html`), choose **Request access**, and sign up with your email.
