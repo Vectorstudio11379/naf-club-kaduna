@@ -331,6 +331,14 @@ table.edit td{white-space:normal}
 .mini3 b{display:block;font-weight:500;font-size:20px;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 .mini3 span{font-size:12px;color:var(--ink-3)}
 
+/* ---------- data problem banner ---------- */
+.card.problem{display:flex;gap:14px;align-items:flex-start;margin-bottom:20px;background:var(--bad-bg);box-shadow:0 0 0 1px rgba(180,35,24,.2)}
+.card.problem>svg{color:var(--bad);width:22px;height:22px;margin-top:2px}
+.card.problem b{display:block;font-weight:600;color:var(--bad)}
+.card.problem p,.card.problem ul{margin:6px 0 12px;font-size:14px;color:var(--ink-2)}
+.card.problem ul{padding-left:18px}
+.card.problem code{font-size:13px;background:rgba(255,255,255,.7);padding:1px 5px;border-radius:5px}
+
 /* ---------- responsive ---------- */
 @media (max-width:1180px){
   .g4{grid-template-columns:1fr 1fr}

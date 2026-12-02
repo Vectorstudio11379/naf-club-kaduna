@@ -208,17 +208,21 @@
       },
       async signOut() { await sb.auth.signOut(); },
       async load() {
-        const T = TODAY(), since = addDays(T, -60), paySince = addDays(T, -8);
+        const T = TODAY(), since = addDays(T, -60), paySince = addDays(T, -8), errors = [];
+        // keep going if one table fails, but remember why so the portal can say so instead of showing blanks
+        const get = async (label, q) => { const { data, error } = await q; if (error) { errors.push(`${label}: ${error.message}`); return []; } return data || []; };
         const [types, rooms, menu, res, ord, pay] = await Promise.all([
-          safe(sb.from('room_types').select('*').order('sort')),
-          safe(sb.from('rooms').select('*').order('no')),
-          safe(sb.from('menu_items').select('*').order('sort').order('id')),
-          safe(sb.from('reservations').select('*').or(`check_out.gte.${since},status.in.(pending,confirmed,checked-in)`).order('check_in', { ascending: false }).limit(500)),
-          safe(sb.from('orders').select('*').or(`created_at.gte.${addDays(T, -1)},status.neq.paid`).order('created_at', { ascending: false }).limit(300)),
-          safe(sb.from('payments').select('*').gte('paid_on', paySince).order('id', { ascending: false }).limit(1000)),
+          get('Room rates', sb.from('room_types').select('*').order('sort')),
+          get('Rooms', sb.from('rooms').select('*').order('no')),
+          get('Menu', sb.from('menu_items').select('*').order('sort').order('id')),
+          get('Reservations', sb.from('reservations').select('*').or(`check_out.gte.${since},status.in.(pending,confirmed,checked-in)`).order('check_in', { ascending: false }).limit(500)),
+          get('Orders', sb.from('orders').select('*').or(`created_at.gte.${addDays(T, -1)},status.neq.paid`).order('created_at', { ascending: false }).limit(300)),
+          get('Payments', sb.from('payments').select('*').gte('paid_on', paySince).order('id', { ascending: false }).limit(1000)),
         ]);
-        return withNames({ types: types.map(fromType), rooms: rooms.map(fromRoom), menu: menu.map(fromMenu), reservations: res.map(fromRes),
+        const S = withNames({ types: types.map(fromType), rooms: rooms.map(fromRoom), menu: menu.map(fromMenu), reservations: res.map(fromRes),
           orders: ord.map(fromOrd), payments: pay.map(fromPay), staff: [], priceLog: [] });
+        S.loadErrors = errors;
+        return S;
       },
       async saveReservation(r) {
         const q = r.id ? sb.from('reservations').update(toRes(r)).eq('id', r.id) : sb.from('reservations').insert(toRes(r));

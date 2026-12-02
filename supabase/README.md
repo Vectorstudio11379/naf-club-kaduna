@@ -54,3 +54,21 @@ These rules are enforced by the database itself, not just hidden in the portal.
 
 ## Moving to Hostinger later
 The portal only talks to the database through [`assets/data.js`](../assets/data.js). To move to Hostinger (PHP + MySQL), keep the same table design from `schema.sql`, build a small PHP API on the hosting account, and write a third `hostingerStore()` in `data.js` with the same functions. The portal screens stay unchanged.
+
+## Troubleshooting: the portal shows no rooms or prices
+Run this in **SQL Editor**. It shows how much starting data is in the database and every staff account with its role:
+
+```sql
+select
+  (select count(*) from public.room_types) as room_types,
+  (select count(*) from public.rooms)      as rooms,
+  (select count(*) from public.menu_items) as menu_items,
+  (select string_agg(email || ' → ' || coalesce(role, 'no role') || case when active then ' (active)' else ' (NOT active)' end, ', ')
+     from public.staff) as staff_accounts;
+```
+
+- **room_types, rooms or menu_items is 0:** the starting data wasn't loaded. Run `schema.sql` again. It is safe to re-run.
+- **Your email is missing, shows "no role", or shows "NOT active":** run
+  `update public.staff set role = 'Manager', active = true where email = 'your@email.com';`
+  then sign out of the portal and sign in again.
+- **Website still says "Rates on request":** that's expected until a manager opens **Prices**, switches on **On website** for a room, and presses **Save**.

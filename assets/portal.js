@@ -773,10 +773,22 @@
     $('sRole').innerHTML = `<i></i><span><b>${esc(LIVE ? (me.name || me.email) : role)}</b>${LIVE ? esc(role) : RC().blurb + ' · demo'}</span>`;
     document.body.dataset.role = role;
   };
+  // shown above every screen when the database returned errors or no rooms, so a blank page always has a reason
+  const dataProblem = () => {
+    const errs = S.loadErrors || [];
+    if (!errs.length && S.types.length) return '';
+    return `<div class="card problem" role="alert"><svg class="i"><use href="#i-alert"/></svg><div>
+      <b>${errs.length ? "Some data couldn't be loaded from the database" : 'No rooms were found in the database'}</b>
+      ${errs.length ? `<ul>${errs.map(e => `<li>${esc(e)}</li>`).join('')}</ul>`
+        : `<p>The database answered, but returned no room types. Either the starting data from <code>schema.sql</code> wasn't loaded,
+           or your account (${esc(me && me.email || '')}) isn't set up as active staff. A manager can check this with the
+           troubleshooting query in <code>supabase/README.md</code>.</p>`}
+      <button class="btn line sm" data-do="reload">Try again</button></div></div>`;
+  };
   function render() {
     if (!S) return;
     const v = current(), main = $('view');
-    main.innerHTML = V[v]();
+    main.innerHTML = dataProblem() + V[v]();
     main.style.animation = 'none'; void main.offsetWidth; main.style.animation = '';
     $('crumb').textContent = TITLES[v]; document.title = `${TITLES[v]} · Staff Portal${LIVE ? '' : ' (Demo)'} — NAF Club Kaduna`;
     $$('.s-nav a').forEach(a => a.classList.toggle('on', a.dataset.v === v));
@@ -838,6 +850,7 @@
       try { await makePdf(lastReport); toast('PDF downloaded'); } catch (err) { toast(err.message, true); }
       t.disabled = false; t.innerHTML = old; return;
     }
+    if (d.do === 'reload') { t.disabled = true; try { S = await DB.load(); } catch (err) { toast(friendly(err), true); } return render(); }
     if (d.rf) { resFilter = d.rf; return render(); }
     if (d.rmf) { roomFilter = d.rmf; return render(); }
     if (d.room) return roomDetail(d.room);
