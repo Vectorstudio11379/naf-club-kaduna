@@ -63,7 +63,7 @@ def top_chrome(page):
     return f"""<div class="progress" id="prog" aria-hidden="true"></div>
 <div class="cur off" id="cur" aria-hidden="true"><div class="cd"><i></i></div><div class="cr"><i></i><b>View</b></div></div>
 <nav class="fnav" id="fnav" aria-label="Quick navigation">
-  <a class="bm" href="index.html"><img src="images/naf_logo.png" alt="">NAF Club</a>
+  <a class="bm" href="index.html"><img src="images/naf_logo.png?v=2" alt="">NAF Club</a>
   <span class="div" aria-hidden="true"></span>
   <div class="links" id="fnavLinks">
     <span class="hl" id="fnavHl" aria-hidden="true"></span>
@@ -90,7 +90,7 @@ def main_nav(page, dark=True):
         for href, label in PAGES_NAV)
     return f"""  <nav class="nav{' dark' if dark else ''}" aria-label="Main">
     <div class="wrap">
-      <a class="brand" href="index.html"><img src="images/naf_logo.png" alt="">NAF Club</a>
+      <a class="brand" href="index.html"><img src="images/naf_logo.png?v=2" alt="">NAF Club</a>
       <ul>
 {lis}
       </ul>
@@ -106,7 +106,7 @@ FOOTER = f"""<footer>
   <div class="wrap">
     <div class="top">
       <div>
-        <a class="brand" href="index.html"><img src="images/naf_logo.png" alt="">NAF Club Kaduna</a>
+        <a class="brand" href="index.html"><img src="images/naf_logo.png?v=2" alt="">NAF Club Kaduna</a>
         <p>Your home of comfort, leisure and hospitality. Managed by NAFIL LTD.</p>
       </div>
       <div><h4>Explore</h4><ul><li><a href="about.html">About</a></li><li><a href="rooms.html">Rooms</a></li><li><a href="facilities.html">Facilities</a></li><li><a href="gallery.html">Gallery</a></li><li><a href="contact.html">Contact</a></li></ul></div>
@@ -197,7 +197,7 @@ def page(file, title, desc, header_inner, body, extra="", nav_page=None):
 <title>{title} — NAF Club Kaduna</title>
 <meta name="description" content="{desc}">
 <meta name="theme-color" content="#1d3fb0">
-<link rel="icon" href="images/naf_logo.png">
+<link rel="icon" href="images/naf_logo.png?v=2">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&display=swap" rel="stylesheet">
@@ -221,7 +221,7 @@ def page(file, title, desc, header_inner, body, extra="", nav_page=None):
 <script src="assets/config.js?v=2"></script>
 <script src="assets/rates.js?v=2"></script>
 <script src="assets/main.js?v=3"></script>
-<script src="assets/chat.js?v=4"></script>
+<script src="assets/chat.js?v=5"></script>
 </body>
 </html>
 """
@@ -622,7 +622,7 @@ def sync_home():
     for name in ROOM_META:   # home room cards open that room's page
         s = re.sub(rf'<a class="room([^"]*)" href="[^"]*" data-room="{re.escape(name)}">', rf'<a class="room\1" href="{room_url(name)}" data-room="{name}">', s)
     if "assets/chat.js" not in s:   # website assistant
-        s = s.replace('<script src="assets/main.js?v=3"></script>', '<script src="assets/main.js?v=3"></script>\n<script src="assets/chat.js?v=4"></script>', 1)
+        s = s.replace('<script src="assets/main.js?v=3"></script>', '<script src="assets/main.js?v=3"></script>\n<script src="assets/chat.js?v=5"></script>', 1)
     p.write_text(s, encoding="utf-8")
     print("synced index.html")
 

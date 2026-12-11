@@ -17,7 +17,7 @@
 @keyframes nc-in{from{opacity:0;transform:translateY(12px) scale(.97)}to{opacity:1;transform:none}}
 
 .nc-head{display:flex;align-items:center;gap:12px;padding:16px 16px 14px 18px;background:var(--deep,#0a1748);color:#fff}
-.nc-head img{width:34px;height:34px;object-fit:contain;background:#fff;border-radius:50%;padding:3px}
+.nc-head img{width:34px;height:34px;object-fit:contain}
 .nc-head div{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.25}
 .nc-head strong{font-weight:600;font-size:15px}
 .nc-left{font-size:12.5px;color:var(--sky,#87ceeb)}
@@ -81,7 +81,7 @@
   background:#fff;color:var(--ink,#0d1a3a);border:1px solid var(--line,rgba(13,26,58,.1));border-radius:18px 18px 6px 18px;
   box-shadow:0 20px 50px -18px rgba(10,23,72,.45);font-family:inherit;font-size:14px;line-height:1.45;cursor:pointer}
 .nc-greet-body:hover{border-color:var(--royal,#1d3fb0)}
-.nc-greet-body img{width:34px;height:34px;flex:none;object-fit:contain;border-radius:50%;background:var(--sky-50,#f2f9fd);padding:3px}
+.nc-greet-body img{width:34px;height:34px;flex:none;object-fit:contain}
 .nc-greet-body strong{display:block;font-weight:600;font-size:14.5px;margin-bottom:2px}
 .nc-greet-body span{color:var(--ink-2,rgba(13,26,58,.66))}
 .nc-greet-body strong{color:var(--ink,#0d1a3a)}

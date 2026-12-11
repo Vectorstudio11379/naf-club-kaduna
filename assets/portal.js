@@ -709,7 +709,7 @@
     const pct = (a, b) => { const d = delta(a, b); return d === null ? '—' : (d >= 0 ? '+' : '') + d + '%'; };
     // header
     doc.setFillColor(...NAVY); doc.rect(0, 0, W, 96, 'F');
-    const logo = await imgData('images/naf_logo.png'); if (logo) doc.addImage(logo, 'PNG', M, 22, 50, 50);
+    const logo = await imgData('images/naf_logo.png?v=2'); if (logo) doc.addImage(logo, 'PNG', M, 22, 50, 50);
     doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'bold'); doc.setFontSize(18); doc.text('NAF Club Kaduna', M + 64, 44);
     doc.setFont('helvetica', 'normal'); doc.setFontSize(11); doc.text('Revenue report', M + 64, 62);
     doc.setFontSize(9); doc.setTextColor(180, 200, 240); doc.text('16 Rabah Road, G.R.A, Kaduna', M + 64, 77);

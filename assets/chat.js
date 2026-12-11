@@ -59,7 +59,7 @@
 
   // ---------- styles + markup
   var css = document.createElement('link');
-  css.rel = 'stylesheet'; css.href = 'assets/chat.css?v=5';
+  css.rel = 'stylesheet'; css.href = 'assets/chat.css?v=6';
   document.head.appendChild(css);
 
   var root = document.createElement('div');
@@ -71,7 +71,7 @@
     '</button>' +
     '<section class="nc-panel" id="ncPanel" role="dialog" aria-label="NAF Club assistant" hidden>' +
       '<header class="nc-head">' +
-        '<img src="images/naf_logo.png" alt="">' +
+        '<img src="images/naf_logo.png?v=2" alt="">' +
         '<div><strong>NAF Club assistant</strong><span class="nc-left" id="ncLeft"></span></div>' +
         '<button class="nc-x" type="button" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>' +
       '</header>' +
@@ -121,7 +121,7 @@
       greet.setAttribute('role', 'status');
       greet.innerHTML =
         '<button class="nc-greet-x" type="button" aria-label="Dismiss"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>' +
-        '<button class="nc-greet-body" type="button"><img src="images/naf_logo.png" alt="">' +
+        '<button class="nc-greet-body" type="button"><img src="images/naf_logo.png?v=2" alt="">' +
         '<span><strong>Welcome to NAF Club 👋</strong>Need help with rooms, rates or facilities? Ask me here.</span></button>';
       root.appendChild(greet);
       root.classList.add('ping');
