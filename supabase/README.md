@@ -39,6 +39,21 @@ The publishable key is meant to be public. What anyone can read or change is con
 ## 5. Publish real prices
 In the portal, go to **Prices**, enter each room's real nightly rate, switch on **On website**, and press **Save**. The Rooms page shows the published rate straight away. Menu prices are edited on the same page.
 
+## 6. Switch on the website assistant (AI chat)
+The chat button on every page answers visitors' questions about rooms, rates and facilities. Each visitor can ask **4 questions per 24 hours**; the quick links in the chat are always free and reply instantly with a short message and a button to the right page. The AI key lives only on Supabase, never in the website.
+
+1. **Get a Gemini API key:** sign in at [aistudio.google.com](https://aistudio.google.com) with a Google account, click **Get API key → Create API key**, and copy it.
+2. **Create the limit table:** in **SQL Editor**, paste all of [`chatbot.sql`](chatbot.sql) and click **Run**.
+3. **Add the key:** go to **Edge Functions → Secrets**, add a secret named `GEMINI_API_KEY` and paste your key as the value.
+4. **Create the function:** go to **Edge Functions → Deploy a new function → Via Editor**. Name it exactly `naf-chat`, replace the sample code with all of [`functions/naf-chat/index.ts`](functions/naf-chat/index.ts), and click **Deploy**.
+5. **Let the website call it:** open the `naf-chat` function → **Details**, switch **off** "Enforce JWT verification" (or "Verify JWT"), and save. The function does its own checks and the question limit.
+
+Refresh the website and ask the assistant a question. If it says it can't answer right now, open the function's **Logs** tab to see why (usually a missing or mistyped key, or the key's free quota has run out).
+
+Optional secrets to change the rules: `GEMINI_MODEL` (default `gemini-3.8-flash`), `CHAT_LIMIT` (questions per visitor, default 4), `CHAT_WINDOW_HOURS` (default 24), `CHAT_IP_LIMIT` (questions per network address, default 40 — stops people getting around the limit by clearing their browser), and `CHAT_ALLOWED_ORIGINS` (add your Hostinger domain here when you move, e.g. `https://nafclubkaduna.com`).
+
+The assistant uses Google Gemini (3.8 Flash) and only answers from the club facts written into the function and the live room rates from **Prices**. To change what it knows (for example check-in times), edit the `FACTS` text in the function and deploy again.
+
 ## Who can do what
 
 | | Front desk | Restaurant | Manager |

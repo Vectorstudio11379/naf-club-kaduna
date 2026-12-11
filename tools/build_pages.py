@@ -221,6 +221,7 @@ def page(file, title, desc, header_inner, body, extra="", nav_page=None):
 <script src="assets/config.js?v=2"></script>
 <script src="assets/rates.js?v=2"></script>
 <script src="assets/main.js?v=3"></script>
+<script src="assets/chat.js?v=4"></script>
 </body>
 </html>
 """
@@ -620,6 +621,8 @@ def sync_home():
     s = s.replace('<div id="faqList" class="rv d1">', '<div id="faqList" class="faqlist rv d1">')
     for name in ROOM_META:   # home room cards open that room's page
         s = re.sub(rf'<a class="room([^"]*)" href="[^"]*" data-room="{re.escape(name)}">', rf'<a class="room\1" href="{room_url(name)}" data-room="{name}">', s)
+    if "assets/chat.js" not in s:   # website assistant
+        s = s.replace('<script src="assets/main.js?v=3"></script>', '<script src="assets/main.js?v=3"></script>\n<script src="assets/chat.js?v=4"></script>', 1)
     p.write_text(s, encoding="utf-8")
     print("synced index.html")
 
