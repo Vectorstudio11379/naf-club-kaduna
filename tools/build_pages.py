@@ -15,6 +15,71 @@ def wa(text=""):
     return f"https://wa.me/{WA}" + (f"?text={quote(text)}" if text else "")
 
 
+# ---------------------------------------------------------------- SEO
+SITE = "https://nafclubkd.com"
+OG_IMAGE = "images/og-image.jpg"          # 1200x630 share picture, made by tools/build_seo.py
+ADDRESS = {"@type": "PostalAddress", "streetAddress": "16 Rabah Road, Ungwan Sarki Muslimi, G.R.A",
+           "addressLocality": "Kaduna", "addressRegion": "Kaduna State", "addressCountry": "NG"}
+
+
+def abs_url(file):
+    return SITE + "/" + ("" if file == "index.html" else file)
+
+
+def hotel_ld():
+    """Google's description of the club as a hotel (shown on the home and contact pages)."""
+    return {
+        "@context": "https://schema.org", "@type": "Hotel", "@id": SITE + "/#hotel",
+        "name": "NAF Club Kaduna", "url": SITE + "/",
+        "description": "Hotel, restaurant and leisure club in G.R.A Kaduna, associated with the Nigerian Air Force and managed by NAFIL LTD.",
+        "logo": SITE + "/images/naf_logo.png", "image": [SITE + "/" + OG_IMAGE, SITE + "/images/front_view.webp", SITE + "/images/pool.webp"],
+        "telephone": "+2348030739014", "address": ADDRESS,
+        "priceRange": "₦₦", "currenciesAccepted": "NGN",
+        "amenityFeature": [{"@type": "LocationFeatureSpecification", "name": n, "value": True} for n in
+                           ["Restaurant", "Outdoor swimming pool", "Fitness centre", "Conference facilities",
+                            "24-hour front desk", "Free on-site parking", "Air-conditioning"]],
+        "contactPoint": [{"@type": "ContactPoint", "telephone": t, "contactType": "reservations", "areaServed": "NG",
+                          "availableLanguage": "English"} for t in ("+2348030739014", "+2349047945000", "+2348095595504")],
+        "openingHoursSpecification": {"@type": "OpeningHoursSpecification",
+                                      "dayOfWeek": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"],
+                                      "opens": "00:00", "closes": "23:59"},
+        "parentOrganization": {"@type": "Organization", "name": "NAFIL LTD"},
+    }
+
+
+def crumbs_ld(items):
+    return {"@context": "https://schema.org", "@type": "BreadcrumbList",
+            "itemListElement": [{"@type": "ListItem", "position": i + 1, "name": n, "item": abs_url(f)}
+                                for i, (n, f) in enumerate(items)]}
+
+
+def seo_head(file, full_title, desc, ld=()):
+    import json
+    from html import escape
+    t, d, u = escape(full_title, quote=True), escape(desc, quote=True), abs_url(file)
+    blocks = "\n".join('<script type="application/ld+json">' + json.dumps(x, ensure_ascii=False, separators=(",", ":")) + "</script>" for x in ld)
+    return f"""<link rel="canonical" href="{u}">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="NAF Club Kaduna">
+<meta property="og:locale" content="en_NG">
+<meta property="og:title" content="{t}">
+<meta property="og:description" content="{d}">
+<meta property="og:url" content="{u}">
+<meta property="og:image" content="{SITE}/{OG_IMAGE}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="NAF Club Kaduna, seen from above">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="{t}">
+<meta name="twitter:description" content="{d}">
+<meta name="twitter:image" content="{SITE}/{OG_IMAGE}">
+<meta name="geo.region" content="NG-KD">
+<meta name="geo.placename" content="Kaduna">
+<link rel="apple-touch-icon" href="images/apple-touch-icon.png">
+{blocks}"""
+
+
 # ---------------------------------------------------------------- shared chrome
 SYMBOLS = """<svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="ar" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
@@ -114,7 +179,7 @@ FOOTER = f"""<footer>
       <div><h4>Visit</h4><ul><li>16 Rabah Road</li><li>G.R.A, Kaduna North</li><li>Kaduna State, Nigeria</li></ul></div>
     </div>
     <div class="mark" aria-hidden="true">NAF CLUB</div>
-    <div class="bot"><span>© 2026 NAF Club Kaduna. All rights reserved.</span><span>Managed by NAFIL LTD</span><a class="staff" href="portal.html">Staff portal (demo) <svg class="i"><use href="#aru"/></svg></a></div>
+    <div class="bot"><span>© 2026 NAF Club Kaduna. All rights reserved.</span><span>Managed by NAFIL LTD</span><a class="staff" href="portal.html">Staff portal <svg class="i"><use href="#aru"/></svg></a></div>
   </div>
 </footer>"""
 
@@ -188,20 +253,24 @@ def phead(crumb, title, lead, cover=None, cover_alt=""):
   </div>"""
 
 
-def page(file, title, desc, header_inner, body, extra="", nav_page=None):
+def page(file, title, desc, header_inner, body, extra="", nav_page=None, ld=(), full_title=None):
+    full_title = full_title or f"{title} — NAF Club Kaduna"
+    trail = [("Home", "index.html")] + ([("Rooms", "rooms.html")] if nav_page == "rooms.html" and file != "rooms.html" else []) + [(title, file)]
+    head_seo = seo_head(file, full_title, desc, [crumbs_ld(trail), *ld])
     html = f"""<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{title} — NAF Club Kaduna</title>
+<title>{full_title}</title>
 <meta name="description" content="{desc}">
+{head_seo}
 <meta name="theme-color" content="#1d3fb0">
 <link rel="icon" href="images/naf_logo.png?v=2">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=3">
+<link rel="stylesheet" href="assets/style.css?v=4">
 </head>
 <body>
 {top_chrome(nav_page or file)}
@@ -221,7 +290,7 @@ def page(file, title, desc, header_inner, body, extra="", nav_page=None):
 <script src="assets/config.js?v=2"></script>
 <script src="assets/rates.js?v=2"></script>
 <script src="assets/main.js?v=3"></script>
-<script src="assets/chat.js?v=5"></script>
+<script src="assets/chat.js?v=6"></script>
 </body>
 </html>
 """
@@ -300,6 +369,12 @@ CLUB_AMENITIES = [
     ("am-gym", "Fitness centre", "facilities.html#fitness"), ("am-meet", "Conference facilities", "facilities.html#conference"),
     ("am-clock", "24-hour front desk", "facilities.html#front-desk"), ("am-park", "On-site parking", "gallery.html"),
 ]
+ROOM_SEO_DESC = {   # search-result descriptions, kept under 160 characters
+    "Deluxe Room": "Deluxe Room at NAF Club Kaduna, GRA: a bright room with a large double bed, dressing table and aviation artwork. See today's rate and book on WhatsApp.",
+    "Diplomatic Room": "Diplomatic Room at NAF Club Kaduna, GRA: a calm, airy room with a double bed, a large window and air-conditioning. See today's rate and book online.",
+    "Luxury Double": "Luxury Double at NAF Club Kaduna, GRA: a spacious room with a sitting area, armchairs and a wall-mounted TV. See today's rate and book on WhatsApp.",
+    "Presidential Suite": "Presidential Suite at NAF Club Kaduna, GRA: our signature room with a large bed, work desk and TV, ideal for business stays. See the rate and book.",
+}
 room_url = lambda name: f"room-{ROOM_META[name][0]}.html"
 
 
@@ -375,7 +450,13 @@ def build_room_pages():
 </section>
 
 {cta(f"Stay in the {name}", "Send us your dates and we'll confirm availability.", ("Check availability", "#book"))}"""
-        page(room_url(name), name, f"{name} at NAF Club Kaduna: {desc}", head, body, nav_page="rooms.html")
+        room_ld = {"@context": "https://schema.org", "@type": "HotelRoom", "name": name, "description": desc,
+                   "url": abs_url(room_url(name)), "image": f"{SITE}/images/{img}",
+                   "bed": {"@type": "BedDetails", "typeOfBed": "Double", "numberOfBeds": 1},
+                   "amenityFeature": [{"@type": "LocationFeatureSpecification", "name": a, "value": True} for _, a in amenities],
+                   "containedInPlace": {"@id": SITE + "/#hotel"}}
+        page(room_url(name), name, ROOM_SEO_DESC[name], head, body, nav_page="rooms.html",
+             ld=[room_ld], full_title=f"{name} — Hotel Room in Kaduna | NAF Club")
 
 
 GALLERY = [
@@ -451,7 +532,7 @@ def build_about():
 
 {cta("Come and stay with us", "Book a room, arrange a meeting or reserve a table. Our team is ready to help, day or night.")}"""
     page("about.html", "About", "About NAF Club Kaduna: a longstanding Kaduna destination associated with the Nigerian Air Force and managed by NAFIL LTD.",
-         phead("About", "About NAF Club", "Your home of comfort, leisure and hospitality, at 16 Rabah Road, G.R.A, Kaduna.", "entrance.webp", "NAF Club main gate"), body)
+         phead("About", "About NAF Club", "Your home of comfort, leisure and hospitality, at 16 Rabah Road, G.R.A, Kaduna.", "entrance.webp", "NAF Club main gate"), body, full_title="About NAF Club Kaduna — Nigerian Air Force Club in GRA Kaduna")
 
 
 def build_rooms():
@@ -504,7 +585,7 @@ def build_rooms():
 
 {cta("Ready when you are", "Send us your dates and we'll confirm availability.", ("Check availability", "#book"))}"""
     page("rooms.html", "Rooms", "Rooms at NAF Club Kaduna: Deluxe Room, Diplomatic Room, Luxury Double and Presidential Suite. Book via WhatsApp.",
-         phead("Rooms", "Rooms", "Comfortable rooms for short and extended stays, each finished with aviation-inspired artwork that celebrates the Nigerian Air Force."), body)
+         phead("Rooms", "Rooms", "Comfortable rooms for short and extended stays, each finished with aviation-inspired artwork that celebrates the Nigerian Air Force."), body, full_title="Rooms & Rates — Hotel Rooms in GRA Kaduna | NAF Club")
 
 
 def build_facilities():
@@ -534,7 +615,7 @@ def build_facilities():
 
 {cta("Plan your visit", "Stay the night, hold a meeting or simply enjoy the pool. We're open around the clock.")}"""
     page("facilities.html", "Facilities", "Facilities at NAF Club Kaduna: hotel rooms, restaurant, conference facilities, swimming pool, fitness centre and a 24-hour front desk.",
-         phead("Facilities", "Facilities", "From restful nights to productive meetings, accommodation, dining, conferences and leisure come together under one roof.", "pool.webp", "Swimming pool"), body)
+         phead("Facilities", "Facilities", "From restful nights to productive meetings, accommodation, dining, conferences and leisure come together under one roof.", "pool.webp", "Swimming pool"), body, full_title="Restaurant, Pool, Gym & Conference Hall | NAF Club Kaduna")
 
 
 def build_gallery():
@@ -565,7 +646,8 @@ def build_gallery():
   </div>
 </div>"""
     page("gallery.html", "Gallery", "Photos of NAF Club Kaduna: the grounds, rooms, restaurant, pool, gym and conference room.",
-         phead("Gallery", "Gallery", "A look around the club: the grounds, our rooms and our facilities."), body, lightbox)
+         phead("Gallery", "Gallery", "A look around the club: the grounds, our rooms and our facilities."), body, lightbox,
+         full_title="Photo Gallery — Rooms, Pool & Grounds | NAF Club Kaduna")
 
 
 def build_contact():
@@ -608,7 +690,7 @@ def build_contact():
         ("Who manages NAF Club?", "NAF Club Kaduna is associated with the Nigerian Air Force and is managed by NAFIL LTD."),
     ], "Good to know", "Quick answers before you get in touch.")}"""
     page("contact.html", "Contact", "Contact NAF Club Kaduna: 16 Rabah Road, G.R.A, Kaduna. Phone +234 803 073 9014, WhatsApp +234 809 559 5504.",
-         phead("Contact", "Get in touch", "Reach us by phone or WhatsApp, or drop by. Our front desk is open 24 hours."), body)
+         phead("Contact", "Get in touch", "Reach us by phone or WhatsApp, or drop by. Our front desk is open 24 hours."), body, full_title="Contact & Directions — NAF Club Kaduna, 16 Rabah Road GRA", ld=[hotel_ld()])
 
 
 def sync_home():
@@ -622,10 +704,84 @@ def sync_home():
     for name in ROOM_META:   # home room cards open that room's page
         s = re.sub(rf'<a class="room([^"]*)" href="[^"]*" data-room="{re.escape(name)}">', rf'<a class="room\1" href="{room_url(name)}" data-room="{name}">', s)
     if "assets/chat.js" not in s:   # website assistant
-        s = s.replace('<script src="assets/main.js?v=3"></script>', '<script src="assets/main.js?v=3"></script>\n<script src="assets/chat.js?v=5"></script>', 1)
+        s = s.replace('<script src="assets/main.js?v=3"></script>', '<script src="assets/main.js?v=3"></script>\n<script src="assets/chat.js?v=6"></script>', 1)
+    # SEO: title, share tags, structured data, and a real <h1> for the hero line
+    home_title = "NAF Club Kaduna — Hotel, Restaurant & Pool in GRA Kaduna"
+    desc = re.search(r'<meta name="description" content="([^"]*)">', s).group(1)
+    block = "<!-- seo -->\n" + seo_head("index.html", home_title, desc, [hotel_ld()]) + "\n<!-- /seo -->"
+    s = re.sub(r'<title>.*?</title>', f'<title>{home_title.replace("&", "&amp;")}</title>', s, count=1)
+    if "<!-- seo -->" in s:
+        s = re.sub(r'<!-- seo -->.*?<!-- /seo -->', lambda m: block, s, count=1, flags=re.S)
+    else:
+        s = re.sub(r'(<meta name="description" content="[^"]*">)', lambda m: m.group(1) + "\n" + block, s, count=1)
+    s = s.replace('<p>Your home of comfort, leisure and hospitality.</p>', '<h1>Your home of comfort, leisure and hospitality.</h1>', 1)
     p.write_text(s, encoding="utf-8")
     print("synced index.html")
 
 
+def build_seo_files():
+    """sitemap.xml, robots.txt, .htaccess and the share / app icons."""
+    from datetime import date
+    from PIL import Image
+    pages = ["index.html", "rooms.html", *[room_url(n) for n in ROOM_META], "facilities.html", "about.html", "gallery.html", "contact.html"]
+    today = date.today().isoformat()
+    urls = "\n".join(f"  <url><loc>{abs_url(f)}</loc><lastmod>{today}</lastmod><priority>{'1.0' if f == 'index.html' else '0.8'}</priority></url>" for f in pages)
+    (ROOT / "sitemap.xml").write_text(f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n{urls}\n</urlset>\n', encoding="utf-8")
+    (ROOT / "robots.txt").write_text(f"User-agent: *\nDisallow: /portal.html\n\nSitemap: {SITE}/sitemap.xml\n", encoding="utf-8")
+    (ROOT / ".htaccess").write_text(HTACCESS, encoding="utf-8")
+    # 1200x630 picture used when the site is shared on WhatsApp, Facebook, X, LinkedIn
+    src = Image.open(ROOT / "images" / "aerial_shoot.webp").convert("RGB")
+    w, h = src.size; tw = min(w, int(h * 1200 / 630)); th = int(tw * 630 / 1200)
+    left, top = (w - tw) // 2, (h - th) // 2
+    src.crop((left, top, left + tw, top + th)).resize((1200, 630), Image.LANCZOS).save(ROOT / OG_IMAGE, quality=84, optimize=True, progressive=True)
+    # home-screen icon for iPhones: the crest on white, 180x180
+    logo = Image.open(ROOT / "images" / "naf_logo.png").convert("RGBA")
+    icon = Image.new("RGBA", (180, 180), (255, 255, 255, 255)); logo.thumbnail((150, 150), Image.LANCZOS)
+    icon.alpha_composite(logo, ((180 - logo.width) // 2, (180 - logo.height) // 2))
+    icon.convert("RGB").save(ROOT / "images" / "apple-touch-icon.png", optimize=True)
+    print("wrote sitemap.xml, robots.txt, .htaccess, og-image.jpg, apple-touch-icon.png")
+
+
+HTACCESS = """# NAF Club Kaduna — Hostinger (Apache/LiteSpeed) settings
+RewriteEngine On
+# one address for search engines: https://nafclubkd.com (no www)
+RewriteCond %{HTTPS} off [OR]
+RewriteCond %{HTTP_HOST} ^www\\. [NC]
+RewriteRule ^(.*)$ https://nafclubkd.com/$1 [L,R=301]
+# /index.html -> /
+RewriteCond %{THE_REQUEST} \\s/index\\.html[\\s?] [NC]
+RewriteRule ^index\\.html$ https://nafclubkd.com/ [L,R=301]
+
+# the staff portal stays out of search results
+<IfModule mod_headers.c>
+  <Files "portal.html">
+    Header set X-Robots-Tag "noindex, nofollow"
+  </Files>
+</IfModule>
+
+# compress text files
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE text/html text/css application/javascript text/javascript application/json image/svg+xml text/xml application/xml text/plain
+</IfModule>
+
+# cache: pictures, styles and scripts carry ?v= version tags, so browsers may keep them long
+<IfModule mod_expires.c>
+  ExpiresActive On
+  ExpiresDefault "access plus 1 hour"
+  ExpiresByType text/html "access plus 5 minutes"
+  ExpiresByType image/webp "access plus 1 year"
+  ExpiresByType image/png "access plus 1 year"
+  ExpiresByType image/jpeg "access plus 1 year"
+  ExpiresByType text/css "access plus 1 year"
+  ExpiresByType application/javascript "access plus 1 year"
+  ExpiresByType text/javascript "access plus 1 year"
+</IfModule>
+<IfModule mod_headers.c>
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+</IfModule>
+"""
+
+
 if __name__ == "__main__":
-    build_about(); build_rooms(); build_room_pages(); build_facilities(); build_gallery(); build_contact(); sync_home()
+    build_about(); build_rooms(); build_room_pages(); build_facilities(); build_gallery(); build_contact(); sync_home(); build_seo_files()

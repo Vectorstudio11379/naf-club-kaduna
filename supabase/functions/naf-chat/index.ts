@@ -18,7 +18,7 @@ const LIMIT = Number(Deno.env.get("CHAT_LIMIT") ?? 4);
 const WINDOW_HOURS = Number(Deno.env.get("CHAT_WINDOW_HOURS") ?? 24);
 const IP_LIMIT = Number(Deno.env.get("CHAT_IP_LIMIT") ?? 40);
 const ORIGINS = (Deno.env.get("CHAT_ALLOWED_ORIGINS") ??
-  "https://vectorstudio11379.github.io,http://localhost:8765,http://127.0.0.1:8765")
+  "https://nafclubkd.com,https://www.nafclubkd.com,https://vectorstudio11379.github.io,http://localhost:8765,http://127.0.0.1:8765")
   .split(",").map((s) => s.trim()).filter(Boolean);
 
 const GEMINI_KEY = Deno.env.get("GEMINI_API_KEY") ?? "";

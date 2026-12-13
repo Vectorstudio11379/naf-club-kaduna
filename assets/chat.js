@@ -44,11 +44,33 @@
 
   // ---------- helpers
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  // page names the assistant may mention, shown to visitors as friendly links
+  var PAGES = {
+    'index.html': 'home page', 'about.html': 'About page', 'rooms.html': 'Rooms page', 'rooms.html#book': 'booking bar',
+    'facilities.html': 'Facilities page', 'gallery.html': 'Gallery', 'contact.html': 'Contact page',
+    'room-deluxe.html': 'Deluxe Room page', 'room-diplomatic.html': 'Diplomatic Room page',
+    'room-luxury-double.html': 'Luxury Double page', 'room-presidential.html': 'Presidential Suite page'
+  };
   function linkify(s) {
     return esc(s)
-      .replace(/https?:\/\/[^\s<]+[^\s<.,;:!?)]/g, function (u) { return '<a href="' + u + '" target="_blank" rel="noopener">' + u + '</a>'; })
-      .replace(/(^|[\s(])((?:index|about|rooms|facilities|gallery|contact|room-[a-z-]+)\.html(?:#[a-z-]+)?)/g, '$1<a href="$2">$2</a>')
-      .replace(/\+234[\d ]{10,13}\d/g, function (n) { return '<a href="tel:' + n.replace(/ /g, '') + '">' + n + '</a>'; })
+      .replace(/https?:\/\/[^\s<]+[^\s<.,;:!?)]/g, function (u) {
+        var label = /wa\.me/.test(u) ? 'WhatsApp' : u.replace(/^https?:\/\/(www\.)?/, '').replace(/\/.*$/, '');
+        return '<a href="' + u + '" target="_blank" rel="noopener">' + label + '</a>';
+      })
+      // "see room-presidential.html" -> "see the Presidential Suite page" (as a link)
+      .replace(/(^|[\s(])(the\s+)?((?:index|about|rooms|facilities|gallery|contact|room-[a-z-]+)\.html(?:#[a-z-]+)?)(\s+page)?/gi, function (m, pre, the, file, pg) {
+        var label = PAGES[file.toLowerCase()] || PAGES[file.toLowerCase().replace(/#.*$/, '')] || 'this page';
+        if (pg && !/page$|bar$|Gallery$/.test(label)) label += ' page';
+        var art = /^(home|booking)/.test(label) || the || /^(About|Rooms|Facilities|Gallery|Contact|Deluxe|Diplomatic|Luxury|Presidential)/.test(label) ? 'the ' : '';
+        return pre + art + '<a href="' + file + '">' + label + '</a>';
+      })
+      .replace(/\+234[\d ]{10,13}\d/g, function (n) {
+        var d = n.replace(/ /g, '');
+        return d === '+2348095595504'
+          ? '<a href="https://wa.me/2348095595504" target="_blank" rel="noopener">' + n + '</a>'
+          : '<a href="tel:' + d + '">' + n + '</a>';
+      })
+      .replace(/\bthe the\b/gi, 'the')
       .replace(/\n/g, '<br>');
   }
   function when(iso) {

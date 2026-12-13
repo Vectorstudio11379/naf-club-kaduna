@@ -50,7 +50,7 @@ The chat button on every page answers visitors' questions about rooms, rates and
 
 Refresh the website and ask the assistant a question. If it says it can't answer right now, open the function's **Logs** tab to see why (usually a missing or mistyped key, or the key's free quota has run out).
 
-Optional secrets to change the rules: `GEMINI_MODEL` (default `gemini-3.8-flash`), `CHAT_LIMIT` (questions per visitor, default 4), `CHAT_WINDOW_HOURS` (default 24), `CHAT_IP_LIMIT` (questions per network address, default 40 — stops people getting around the limit by clearing their browser), and `CHAT_ALLOWED_ORIGINS` (add your Hostinger domain here when you move, e.g. `https://nafclubkaduna.com`).
+Optional secrets to change the rules: `GEMINI_MODEL` (default `gemini-3.8-flash`), `CHAT_LIMIT` (questions per visitor, default 4), `CHAT_WINDOW_HOURS` (default 24), `CHAT_IP_LIMIT` (questions per network address, default 40 — stops people getting around the limit by clearing their browser), and `CHAT_ALLOWED_ORIGINS` (nafclubkd.com and the GitHub Pages address are already allowed; set this only to change that list).
 
 The assistant uses Google Gemini (3.8 Flash) and only answers from the club facts written into the function and the live room rates from **Prices**. To change what it knows (for example check-in times), edit the `FACTS` text in the function and deploy again.
 
