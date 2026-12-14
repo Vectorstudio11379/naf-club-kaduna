@@ -8,6 +8,12 @@
 */
 declare(strict_types=1);
 require __DIR__ . '/private/lib.php';
+/** reservations with what has been paid towards the room, and room-service orders still on the bill */
+const RES_SELECT = "select r.*,
+  (select coalesce(sum(p.amount), 0) from payments p where p.reservation_id = r.id and p.order_id is null) as paid,
+  (select coalesce(sum(o.total), 0) from orders o where o.reservation_id = r.id and o.status = 'charged') as room_service
+  from reservations r";
+const PAY_METHODS = ['Cash', 'POS', 'Transfer'];
 require __DIR__ . '/private/chat.php';
 
 $action = is_string($_GET['a'] ?? null) ? $_GET['a'] : '';
@@ -51,12 +57,14 @@ function o_menu(array $r): array { return ['id' => (int)$r['id'], 'name' => $r['
 function o_res(array $r): array {
   return ['id' => (int)$r['id'], 'guest' => $r['guest'], 'phone' => $r['phone'] ?? '', 'typeId' => (int)$r['type_id'], 'unit' => $r['room_no'] ?? '',
     'checkIn' => $r['check_in'], 'checkOut' => $r['check_out'], 'guests' => (int)$r['guests'], 'status' => $r['status'], 'source' => $r['source'],
-    'amount' => (float)$r['amount'], 'notes' => $r['notes'] ?? ''];
+    'amount' => (float)$r['amount'], 'notes' => $r['notes'] ?? '',
+    'paid' => (float)($r['paid'] ?? 0), 'roomService' => (float)($r['room_service'] ?? 0)];
 }
 function o_ord(array $r): array {
   $t = strtotime($r['created_at']);
   return ['id' => (int)$r['id'], 'where' => $r['location'], 'items' => json_decode($r['items'], true) ?: [], 'status' => $r['status'],
-    'total' => (float)$r['total'], 'time' => date('H:i', $t), 'date' => date('Y-m-d', $t)];
+    'total' => (float)$r['total'], 'time' => date('H:i', $t), 'date' => date('Y-m-d', $t),
+    'reservationId' => isset($r['reservation_id']) ? (int)$r['reservation_id'] : null];
 }
 function o_pay(array $r): array {
   return ['id' => (int)$r['id'], 'date' => $r['paid_on'], 'guest' => $r['payer'], 'dept' => $r['dept'], 'method' => $r['method'], 'amount' => (float)$r['amount'],
@@ -120,13 +128,11 @@ function act_load(array $b): array {
     'reservations' => [], 'orders' => [], 'payments' => [], 'staff' => [], 'priceLog' => [], 'loadErrors' => [],
   ];
   if ($role !== 'Restaurant') {
-    $S['reservations'] = array_map('o_res', rows("select * from reservations where check_out >= ? or status in ('pending','confirmed','checked-in')
-      order by check_in desc limit 500", [date('Y-m-d', strtotime("$T -60 days"))]));
+    $S['reservations'] = array_map('o_res', rows(RES_SELECT . " where r.check_out >= ? or r.status in ('pending','confirmed','checked-in')
+      order by r.check_in desc limit 500", [date('Y-m-d', strtotime("$T -60 days"))]));
   }
-  if ($role !== 'Front desk') {
-    $S['orders'] = array_map('o_ord', rows("select * from orders where created_at >= ? or status <> 'paid' order by created_at desc limit 300",
-      [date('Y-m-d', strtotime("$T -1 day"))]));
-  }
+  $S['orders'] = array_map('o_ord', rows("select * from orders where (created_at >= ? or status not in ('paid', 'charged'))"
+    . ($role === 'Front desk' ? " and location like 'Room %'" : '') . ' order by created_at desc limit 300', [date('Y-m-d', strtotime("$T -1 day"))]));
   $S['payments'] = array_map('o_pay', rows('select * from payments where paid_on >= ? and ' . dept_sql($role) . ' order by id desc limit 1000',
     [date('Y-m-d', strtotime("$T -8 days"))]));
   return $S;
@@ -144,6 +150,11 @@ function act_saveReservation(array $b): array {
   $vals = [str_in($b, 'guest', 120), str_in($b, 'phone', 40, false) ?: null, $typeId, $room, $in, $outD, int_in($b, 'guests', 1, 50),
     one_of($b, 'status', ['pending', 'confirmed', 'checked-in', 'checked-out', 'cancelled']), str_in($b, 'source', 30, false) ?: 'Phone',
     num_in($b, 'amount', 0, 1e10), str_in($b, 'notes', 2000, false) ?: null];
+  $pay = null;
+  if (is_array($b['payment'] ?? null) && (float)($b['payment']['amount'] ?? 0) > 0) {
+    $pay = [num_in($b['payment'], 'amount', 0.01, 1e10), one_of($b['payment'], 'method', PAY_METHODS)];
+  }
+  db()->beginTransaction();
   if ($id) {
     if (!val('select 1 from reservations where id = ?', [$id])) fail(404, 'Reservation not found');
     q('update reservations set guest=?, phone=?, type_id=?, room_no=?, check_in=?, check_out=?, guests=?, status=?, source=?, amount=?, notes=? where id=?', [...$vals, $id]);
@@ -151,7 +162,12 @@ function act_saveReservation(array $b): array {
     q('insert into reservations (guest, phone, type_id, room_no, check_in, check_out, guests, status, source, amount, notes, created_by) values (?,?,?,?,?,?,?,?,?,?,?,?)', [...$vals, me()['id']]);
     $id = (int)db()->lastInsertId();
   }
-  return o_res(row('select * from reservations where id = ?', [$id]));
+  if ($pay) q('insert into payments (paid_on, payer, dept, method, amount, reservation_id, created_by) values (?,?,?,?,?,?,?)',
+    [date('Y-m-d'), $vals[0], 'Accommodation', $pay[1], $pay[0], $id, me()['id']]);
+  db()->commit();
+  $out = o_res(row(RES_SELECT . ' where r.id = ?', [$id]));
+  if ($pay) $out['payment'] = o_pay(row('select * from payments where reservation_id = ? order by id desc limit 1', [$id]));
+  return $out;
 }
 
 function act_saveRoom(array $b): array {
@@ -162,8 +178,36 @@ function act_saveRoom(array $b): array {
   return ['no' => $no, 'status' => $st];
 }
 
+function act_addRoom(array $b): array {
+  need('Manager');
+  $no = strtoupper(str_in($b, 'no', 10));
+  if (!preg_match('/^[A-Z0-9][A-Z0-9-]{0,9}$/', $no)) fail(400, 'Use letters, numbers or a dash for the room number, like 405 or A12.');
+  $typeId = int_in($b, 'typeId', 1);
+  if (!val('select 1 from room_types where id = ?', [$typeId])) fail(400, 'Unknown room type');
+  if (val('select 1 from rooms where no = ?', [$no])) fail(409, "Room $no already exists.");
+  q('insert into rooms (no, type_id, status) values (?, ?, ?)', [$no, $typeId, 'available']);
+  return o_room(row('select * from rooms where no = ?', [$no]));
+}
+
+function act_deleteRoom(array $b): array {
+  need('Manager');
+  $no = str_in($b, 'no', 10);
+  $room = row('select * from rooms where no = ?', [$no]) ?? fail(404, 'Room not found');
+  if ($room['status'] === 'occupied') fail(400, "Room $no has a guest in it. Check them out first.");
+  if (val('select 1 from reservations where room_no = ? limit 1', [$no]))
+    fail(400, "Room $no has past bookings, so it can't be deleted. Set it to Maintenance instead to stop using it.");
+  q('delete from rooms where no = ?', [$no]);
+  return ['ok' => true];
+}
+
+/** front desk handles room-service orders only */
+function order_ok(string $role, string $where): void {
+  if ($role === 'Front desk' && !str_starts_with($where, 'Room ')) fail(403, 'Front desk can only take room-service orders.');
+}
+
 function act_saveOrder(array $b): array {
-  need('Restaurant', 'Manager');
+  $role = need('Restaurant', 'Manager', 'Front desk');
+  order_ok($role, str_in($b, 'where', 60));
   $id = isset($b['id']) && $b['id'] ? int_in($b, 'id', 1) : null;
   $items = $b['items'] ?? null;
   if (!is_array($items) || !$items || count($items) > 100) fail(400, 'Add at least one dish');
@@ -175,13 +219,50 @@ function act_saveOrder(array $b): array {
   }
   $vals = [str_in($b, 'where', 60), json_encode($clean, JSON_UNESCAPED_UNICODE), $total, one_of($b, 'status', ['new', 'preparing', 'served', 'paid'])];
   if ($id) {
-    if (!val('select 1 from orders where id = ?', [$id])) fail(404, 'Order not found');
+    $old = row('select * from orders where id = ?', [$id]) ?? fail(404, 'Order not found');
+    order_ok($role, $old['location']);
+    if (in_array($old['status'], ['charged', 'paid'], true)) fail(400, 'This order is already settled.');
     q('update orders set location=?, items=?, total=?, status=? where id=?', [...$vals, $id]);
   } else {
     q('insert into orders (location, items, total, status, created_by) values (?,?,?,?,?)', [...$vals, me()['id']]);
     $id = (int)db()->lastInsertId();
   }
   return o_ord(row('select * from orders where id = ?', [$id]));
+}
+
+/** puts a served room-service order on the bill of the guest checked in to that room */
+function act_chargeOrder(array $b): array {
+  $role = need('Restaurant', 'Manager', 'Front desk');
+  $o = row('select * from orders where id = ?', [int_in($b, 'id', 1)]) ?? fail(404, 'Order not found');
+  order_ok($role, $o['location']);
+  if (in_array($o['status'], ['charged', 'paid'], true)) fail(400, 'This order is already settled.');
+  if (!preg_match('/^Room (\S+)$/', $o['location'], $m)) fail(400, 'Only room-service orders can go on a room bill.');
+  $resId = val("select id from reservations where room_no = ? and status = 'checked-in' order by check_in desc limit 1", [$m[1]]);
+  if (!$resId) fail(400, "No guest is checked in to room {$m[1]}. Take payment instead.");
+  q("update orders set status = 'charged', reservation_id = ? where id = ?", [$resId, $o['id']]);
+  return ['order' => o_ord(row('select * from orders where id = ?', [$o['id']])), 'reservation' => o_res(row(RES_SELECT . ' where r.id = ?', [$resId]))];
+}
+
+/** the guest pays the room-service orders on their bill: one restaurant payment per order */
+function act_settleRoomService(array $b): array {
+  need('Front desk', 'Manager', 'Restaurant');
+  $r = row('select * from reservations where id = ?', [int_in($b, 'reservationId', 1)]) ?? fail(404, 'Reservation not found');
+  $method = one_of($b, 'method', PAY_METHODS);
+  $list = rows("select * from orders where reservation_id = ? and status = 'charged'", [$r['id']]);
+  if (!$list) fail(400, 'There is no room service on this bill.');
+  db()->beginTransaction();
+  $pays = [];
+  foreach ($list as $o) {
+    q('insert into payments (paid_on, payer, dept, method, amount, reservation_id, order_id, created_by) values (?,?,?,?,?,?,?,?)',
+      [date('Y-m-d'), $r['guest'], 'Restaurant', $method, $o['total'], $r['id'], $o['id'], me()['id']]);
+    $pays[] = (int)db()->lastInsertId();
+    q("update orders set status = 'paid' where id = ?", [$o['id']]);
+  }
+  db()->commit();
+  return ['total' => array_sum(array_map(fn($o) => (float)$o['total'], $list)), 'count' => count($list),
+    'payments' => array_map('o_pay', rows('select * from payments where id in (' . implode(',', $pays) . ')')),
+    'orders' => array_map('o_ord', rows("select * from orders where reservation_id = ?", [$r['id']])),
+    'reservation' => o_res(row(RES_SELECT . ' where r.id = ?', [$r['id']]))];
 }
 
 function act_addPayment(array $b): array {
@@ -192,7 +273,7 @@ function act_addPayment(array $b): array {
   $ordId = !empty($b['orderId']) ? int_in($b, 'orderId', 1) : null;
   $date = !empty($b['date']) ? date_in($b, 'date') : date('Y-m-d');
   q('insert into payments (paid_on, payer, dept, method, amount, reservation_id, order_id, created_by) values (?,?,?,?,?,?,?,?)',
-    [$date, str_in($b, 'guest', 120), $dept, one_of($b, 'method', ['Cash', 'POS', 'Transfer']), num_in($b, 'amount', 0.01, 1e10), $resId, $ordId, me()['id']]);
+    [$date, str_in($b, 'guest', 120), $dept, one_of($b, 'method', PAY_METHODS), num_in($b, 'amount', 0.01, 1e10), $resId, $ordId, me()['id']]);
   return o_pay(row('select * from payments where id = ?', [(int)db()->lastInsertId()]));
 }
 
@@ -260,6 +341,34 @@ function act_saveStaff(array $b): array {
   if (!q('update staff set role = ?, active = ? where id = ?', [$role, $active ? 1 : 0, $id])->rowCount() && !val('select 1 from staff where id = ?', [$id])) fail(404, 'Staff member not found');
   if (!$active) q('delete from sessions where staff_id = ?', [$id]);   // switched off = signed out everywhere at once
   return o_staff(row('select * from staff where id = ?', [$id]));
+}
+
+function staff_password(array $b): string {
+  $pw = is_string($b['password'] ?? null) ? $b['password'] : '';
+  if (strlen($pw) < 8 || strlen($pw) > 200) fail(400, 'Use a password of at least 8 characters.');
+  return password_hash($pw, PASSWORD_DEFAULT);
+}
+
+function act_addStaff(array $b): array {
+  need('Manager');
+  $name = str_in($b, 'name', 120);
+  $email = mb_strtolower(str_in($b, 'email', 190));
+  if (!filter_var($email, FILTER_VALIDATE_EMAIL)) fail(400, 'Enter a valid email address.');
+  $role = one_of($b, 'role', ROLES);
+  $hash = staff_password($b);
+  if (val('select 1 from staff where email = ?', [$email])) fail(409, 'Someone already has an account with this email. Find them in the list below.');
+  q('insert into staff (email, full_name, password_hash, role, active) values (?, ?, ?, ?, 1)', [$email, $name, $hash, $role]);
+  return o_staff(row('select * from staff where id = ?', [(int)db()->lastInsertId()]));
+}
+
+function act_setStaffPassword(array $b): array {
+  need('Manager');
+  $id = int_in($b, 'userId', 1);
+  $hash = staff_password($b);
+  if (!val('select 1 from staff where id = ?', [$id])) fail(404, 'Staff member not found');
+  q('update staff set password_hash = ? where id = ?', [$hash, $id]);
+  if ($id !== (int)me()['id']) q('delete from sessions where staff_id = ?', [$id]);   // old password's sessions end
+  return ['ok' => true];
 }
 
 function act_getSettings(array $b): array {

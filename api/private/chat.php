@@ -9,8 +9,8 @@
    Per network address there is a wider cap (40 a day), so clearing the browser doesn't reset the limit. */
 declare(strict_types=1);
 
-const CHAT_FALLBACK_MODELS = ['gemini-flash-latest', 'gemini-flash-lite-latest'];
-const CHAT_DEFAULT_MODEL = 'gemini-3.8-flash';
+const CHAT_FALLBACK_MODELS = ['gemini-flash-lite-latest', 'gemini-flash-latest'];
+const CHAT_DEFAULT_MODEL = 'gemini-flash-lite-latest';   // answered reliably; gemini-3.8-flash often hung or was overloaded
 const CHAT_WINDOW_MIN = 24 * 60;
 const CHAT_IP_LIMIT = 40;
 const CHAT_ORIGINS = ['https://nafclubkd.com', 'https://www.nafclubkd.com', 'https://vectorstudio11379.github.io', 'http://localhost:8765', 'http://127.0.0.1:8765', 'http://127.0.0.1:8768'];
@@ -105,14 +105,14 @@ function chat_endpoint(string $method): never {
     $resetAt = limit_reset_at($vKey, CHAT_WINDOW_MIN);
     // Try the chosen model, then Google's "latest" aliases when it is busy, missing or overloaded.
     $tries = array_values(array_unique([$model, ...CHAT_FALLBACK_MODELS]));
-    $deadline = microtime(true) + 45;
+    $deadline = microtime(true) + 25;   // keep each request short so slow AI answers can't tie up the website's PHP workers
     $data = null; $fails = [];
     foreach ($tries as $i => $m) {
       $left_s = (int)ceil($deadline - microtime(true));
       if ($left_s < 5) break;
-      $payload = $base + ['generationConfig' => $i === 0 ? ['maxOutputTokens' => 2048, 'thinkingConfig' => ['thinkingLevel' => 'LOW']] : ['maxOutputTokens' => 2048]];
+      $payload = $base + ['generationConfig' => ['maxOutputTokens' => 2048]];
       $ch = curl_init("https://generativelanguage.googleapis.com/v1beta/models/" . rawurlencode($m) . ":generateContent");
-      curl_setopt_array($ch, [CURLOPT_POST => true, CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => min($i === 0 ? 12 : 25, $left_s), CURLOPT_CONNECTTIMEOUT => 10, CURLOPT_IPRESOLVE => CURL_IPRESOLVE_V4,
+      curl_setopt_array($ch, [CURLOPT_POST => true, CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => min(12, $left_s), CURLOPT_CONNECTTIMEOUT => 10, CURLOPT_IPRESOLVE => CURL_IPRESOLVE_V4,
         CURLOPT_HTTPHEADER => ['Content-Type: application/json', 'x-goog-api-key: ' . $key], CURLOPT_POSTFIELDS => json_encode($payload, JSON_UNESCAPED_UNICODE)]);
       $res = curl_exec($ch);
       $code = (int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE);

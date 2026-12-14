@@ -98,10 +98,12 @@ create table if not exists orders (
   location   varchar(60) not null,                 -- 'Table 3' or 'Room 402'
   items      longtext not null,                    -- JSON: [{name, qty, price}]
   total      decimal(12,2) not null default 0,
-  status     enum('new', 'preparing', 'served', 'paid') not null default 'new',
+  status     enum('new', 'preparing', 'served', 'charged', 'paid') not null default 'new',   -- charged = added to a guest's room bill
+  reservation_id bigint unsigned null,              -- the stay a room-service order was charged to
   created_at datetime not null default current_timestamp,
   created_by int unsigned null,
-  index (created_at), index (status)
+  index (created_at), index (status),
+  constraint ord_res foreign key (reservation_id) references reservations(id)
 ) engine=InnoDB auto_increment=301 default charset=utf8mb4 collate=utf8mb4_unicode_ci;
 
 create table if not exists payments (

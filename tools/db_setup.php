@@ -33,6 +33,12 @@ if (($email = $opt('--password')) !== null) {
 $sql = file_get_contents(__DIR__ . '/../api/private/schema.sql');
 $sql = preg_replace('/--[^\n]*/', '', $sql);
 foreach (array_filter(array_map('trim', explode(';', $sql))) as $stmt) db()->exec($stmt);
+// upgrades for databases created by an earlier version (safe to re-run)
+if (!val("select 1 from information_schema.columns where table_schema = database() and table_name = 'orders' and column_name = 'reservation_id'")) {
+  db()->exec("alter table orders modify status enum('new', 'preparing', 'served', 'charged', 'paid') not null default 'new',
+    add column reservation_id bigint unsigned null after status, add constraint ord_res foreign key (reservation_id) references reservations(id)");
+  echo "Upgraded orders: room-service charges can now go on a guest's bill.\n";
+}
 echo "Tables ready: " . implode(', ', array_column(rows('show tables'), array_key_first(rows('show tables')[0]))) . "\n";
 
 if (in_array('--seed', $args, true)) {

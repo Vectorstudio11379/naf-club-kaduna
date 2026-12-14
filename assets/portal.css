@@ -95,7 +95,8 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .scrim{display:none}
 .notice{display:flex;align-items:center;gap:10px;margin:20px 28px 0;padding:11px 16px;border-radius:12px;background:var(--warn-bg);color:#6b4600;font-size:13px}
 .notice b{font-weight:600}
-#view{padding:28px 28px 56px;outline:none;animation:fade .45s var(--ease)}
+#view{padding:28px 28px 56px;outline:none}
+#view.enter{animation:fade .45s var(--ease)}
 @keyframes fade{from{opacity:0;transform:translateY(8px)}}
 
 /* ---------- view header ---------- */
@@ -172,7 +173,7 @@ th:first-child,td:first-child{padding-left:0}th:last-child,td:last-child{padding
 .col>header{display:flex;align-items:center;justify-content:space-between;padding:2px 4px 12px}
 .col>header b{font-weight:500}
 .col>header span{font-size:12px;color:var(--ink-3)}
-.order{padding:14px;border-radius:12px;background:var(--bg);margin-top:8px;animation:fade .35s var(--ease)}
+.order{padding:14px;border-radius:12px;background:var(--bg);margin-top:8px}
 .order .oh{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 .order .oh b{font-weight:500}
 .order ul{list-style:none;margin:8px 0 10px;font-size:13px;color:var(--ink-2)}
@@ -276,7 +277,8 @@ body[data-mode="live"] .demo-only{display:none!important}
 .pill.live{background:var(--info-bg);color:var(--royal)}
 .pill.live i{width:6px;height:6px;border-radius:50%;background:currentColor;box-shadow:0 0 0 3px rgba(29,63,176,.18)}
 body.busy{cursor:progress}
-body.busy #view{opacity:.7;pointer-events:none;transition:opacity .2s}
+#view{transition:opacity .2s}
+body.busy #view{opacity:.7;pointer-events:none;transition:opacity .2s .35s}   /* dim only if saving takes a while */
 .toast.bad{background:#7a1a12}.toast.bad svg{color:#ffb4a8}
 
 /* ---------- sign-in ---------- */
