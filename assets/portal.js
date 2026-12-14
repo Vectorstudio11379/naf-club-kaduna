@@ -278,25 +278,33 @@
   }
 
   /* ---------------- actions: restaurant ---------------- */
+  /* where an order can be for; each role sees only its own */
+  const PLACES = {
+    table: { label: 'Restaurant', sub: 'A table in the restaurant', icon: 'i-dish', outlet: 'Restaurant', title: 'New restaurant order', field: 'Table' },
+    room: { label: 'Room service', sub: 'A guest in an occupied room', icon: 'i-bed', outlet: 'Restaurant', title: 'New room-service order', field: 'Room' },
+    bar: { label: 'Bar', sub: 'A guest at the bar', icon: 'i-glass', outlet: 'Bar', title: 'New bar order', field: 'Where' },
+    club: { label: 'Nightclub', sub: 'A guest in the nightclub', icon: 'i-music', outlet: 'Bar', title: 'New nightclub order', field: 'Where' },
+  };
+  const placesFor = () => ({ 'Front desk': ['room'], Restaurant: ['table', 'room'], Bar: ['bar', 'club'] })[role] || ['table', 'room', 'bar', 'club'];
   function orderForm() {
-    if (role === 'Manager') {   // the manager picks the place first; the menu follows it
-      return openModal('New order', `<p class="muted">Where is the order for?</p><div class="opts" style="margin-top:12px">
-        <button data-pick="Restaurant">Restaurant or room</button><button data-pick="Bar">Bar or nightclub</button></div>`, b => {
-        $$('[data-pick]', b).forEach(x => x.addEventListener('click', () => orderFormFor(x.dataset.pick)));
-      });
-    }
-    return orderFormFor(myOutlet());
+    const list = placesFor();
+    if (list.length === 1) return orderFormFor(list[0]);
+    openModal('New order', `<p class="muted">Where is the order for?</p><div class="place-opts">${list.map(k => { const pl = PLACES[k];
+      return `<button data-pick="${k}"><svg class="i"><use href="#${pl.icon}"/></svg><b>${pl.label}</b><small>${pl.sub}</small></button>`; }).join('')}</div>`, b => {
+      $$('[data-pick]', b).forEach(x => x.addEventListener('click', () => orderFormFor(x.dataset.pick)));
+    });
   }
-  function orderFormFor(outlet) {
-    const qty = {};
-    const rooms = S.rooms.filter(r => r.status === 'occupied').map(r => 'Room ' + r.no + (occupantOf(r.no) ? ' · ' + occupantOf(r.no).guest : ''));
-    const where = outlet === 'Bar' ? ['Bar', 'Nightclub'] : role === 'Front desk' ? rooms : [...Array.from({ length: 8 }, (_, i) => 'Table ' + (i + 1)), ...rooms];
+  function orderFormFor(place) {
+    const qty = {}, pl = PLACES[place], outlet = pl.outlet;
+    const where = { table: Array.from({ length: 8 }, (_, i) => 'Table ' + (i + 1)), bar: ['Bar'], club: ['Nightclub'],
+      room: S.rooms.filter(r => r.status === 'occupied').map(r => 'Room ' + r.no + (occupantOf(r.no) ? ' · ' + occupantOf(r.no).guest : '')) }[place];
     const menu = S.menu.filter(m => m.available && m.outlet === outlet);
     if (!where.length) return toast('No rooms are occupied, so there is nobody to take a room-service order for', true);
-    openModal(role === 'Front desk' ? 'New room-service order' : outlet === 'Bar' ? 'New bar order' : 'New restaurant order', `
+    openModal(pl.title, `
       <form class="form" id="fOrd" novalidate>
-        <div class="full"><label for="oW">${outlet === 'Bar' ? 'Where' : 'Table or room'}</label><select id="oW">${opt(where, where[0])}</select>
-          <p class="hint">${outlet === 'Bar' ? 'Sold-out drinks are hidden.' : 'Room service is available for occupied rooms. Sold-out dishes are hidden.'}</p></div>
+        ${where.length > 1 ? `<div class="full"><label for="oW">${pl.field}</label><select id="oW">${opt(where, where[0])}</select>
+          <p class="hint">${place === 'room' ? 'Only occupied rooms are listed. ' : ''}Sold-out items are hidden.</p></div>`
+          : `<input type="hidden" id="oW" value="${esc(where[0])}"><div class="full"><p class="hint">Sold-out items are hidden.</p></div>`}
         <div class="full"><label>Items</label>
           <div class="menu-list">${menu.map(m => `<div class="mi"><div>${esc(m.name)}<small>${esc(m.cat)} · ${naira(m.price)}</small></div>
             <div class="step"><button type="button" data-d="-1" data-i="${m.id}" aria-label="Remove one ${esc(m.name)}">−</button><span id="q${m.id}">0</span><button type="button" data-d="1" data-i="${m.id}" aria-label="Add one ${esc(m.name)}">+</button></div></div>`).join('') || `<p class="empty">Nothing is available on the ${outlet === 'Bar' ? 'bar' : 'restaurant'} menu. A manager adds items under Prices → Menus.</p>`}</div>
