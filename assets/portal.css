@@ -168,17 +168,34 @@ th:first-child,td:first-child{padding-left:0}th:last-child,td:last-child{padding
 .tile .g{font-size:12px;color:var(--ink-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 /* ---------- restaurant board ---------- */
-.kanban{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;align-items:start}
-.col{background:#fff;border-radius:var(--r);box-shadow:0 0 0 1px var(--line);padding:14px}
-.col>header{display:flex;align-items:center;justify-content:space-between;padding:2px 4px 12px}
-.col>header b{font-weight:500}
-.col>header span{font-size:12px;color:var(--ink-3)}
-.order{padding:14px;border-radius:12px;background:var(--bg);margin-top:8px}
-.order .oh{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
-.order .oh b{font-weight:500}
-.order ul{list-style:none;margin:8px 0 10px;font-size:13px;color:var(--ink-2)}
+.ostats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+.ostat{background:#fff;border-radius:14px;box-shadow:0 0 0 1px var(--line);padding:14px 16px;display:flex;flex-direction:column;gap:2px}
+.ostat span{font-size:12px;color:var(--ink-3);letter-spacing:.02em}
+.ostat b{font-size:22px;font-weight:500;letter-spacing:-.01em;color:var(--ink)}
+.ostat small{font-size:12px;color:var(--ink-3)}
+.ostat.ok b{color:var(--ok)}
+.ostat.warn{box-shadow:0 0 0 1px #f1d29a;background:var(--warn-bg)}.ostat.warn small{color:var(--warn)}
+.kanban{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;align-items:stretch}
+.col{background:var(--mute-bg);border-radius:var(--r);padding:12px;min-height:260px;display:flex;flex-direction:column;gap:10px}
+.col>header{display:flex;align-items:center;gap:8px;padding:4px 6px 2px}
+.col>header:before{content:"";width:8px;height:8px;border-radius:50%;background:var(--ink-3)}
+.col.c-new>header:before{background:#e8a317}.col.c-preparing>header:before{background:var(--royal)}.col.c-served>header:before{background:#34a853}
+.col>header b{font-weight:500;flex:1}
+.col>header span{font-size:12px;min-width:22px;height:22px;padding:0 7px;border-radius:11px;background:#fff;color:var(--ink-2);display:inline-flex;align-items:center;justify-content:center;font-variant-numeric:tabular-nums}
+.lane-empty{flex:1;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px 18px;border:1.5px dashed #d3d8e2;border-radius:12px;font-size:13px;color:var(--ink-3);line-height:1.45}
+.order{padding:14px;border-radius:12px;background:#fff;box-shadow:0 1px 2px rgba(10,23,72,.06),0 0 0 1px var(--line)}
+.order.late{box-shadow:0 0 0 1.5px #e8a317,0 1px 2px rgba(10,23,72,.06)}
+.order .oh{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.order .where{display:flex;align-items:center;gap:8px;min-width:0}
+.order .where b{font-weight:500;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.order .where i{font-style:normal;font-size:11px;font-weight:500;padding:2px 8px;border-radius:6px;background:var(--info-bg);color:var(--royal)}
+.order .where i.k-room{background:#efeafd;color:#5b3fb8}.order .where i.k-bar{background:#fdecf3;color:#a3245f}
+.order .ref{font-size:12px;color:var(--ink-3);font-variant-numeric:tabular-nums}
+.order .when{font-size:12px;color:var(--ink-3);margin-top:4px}.order .when .lt{color:var(--warn);font-weight:500}
+.order ul{list-style:none;margin:10px 0 12px;padding:10px 0 0;border-top:1px solid var(--line);font-size:13px;color:var(--ink-2);display:flex;flex-direction:column;gap:4px}
+.order li{display:flex;gap:8px}.order li .q{min-width:22px;color:var(--ink);font-weight:500;font-variant-numeric:tabular-nums}
 .order .of{display:flex;justify-content:space-between;align-items:center;gap:8px}
-.order .of b{font-variant-numeric:tabular-nums}
+.order .of b{font-variant-numeric:tabular-nums;font-weight:500;font-size:15px}
 
 /* ---------- bars (reports) ---------- */
 .bars{display:flex;align-items:flex-end;gap:10px;height:200px;padding-top:10px}
@@ -346,6 +363,7 @@ table.edit td{white-space:normal}
   .g4{grid-template-columns:1fr 1fr}
   .g-main{grid-template-columns:1fr}
   .kanban{grid-template-columns:1fr 1fr}
+  .ostats{grid-template-columns:1fr 1fr}
 }
 @media (max-width:860px){
   .app{grid-template-columns:1fr}
@@ -363,6 +381,7 @@ table.edit td{white-space:normal}
   .vh h1{font-size:28px}
   .g3,.g2,.split2{grid-template-columns:1fr}
   .kanban{grid-template-columns:1fr}
+  .col{min-height:0}
   .form{grid-template-columns:1fr}
   .dl{grid-template-columns:1fr;gap:2px 0}.dl dd{margin-bottom:8px}
 }

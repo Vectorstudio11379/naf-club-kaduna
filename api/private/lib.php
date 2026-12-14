@@ -6,7 +6,14 @@ date_default_timezone_set('Africa/Lagos');
 
 const SESSION_COOKIE = 'naf_s';
 const SESSION_DAYS = 30;
-const ROLES = ['Front desk', 'Restaurant', 'Manager'];
+const ROLES = ['Front desk', 'Restaurant', 'Bar', 'Manager'];
+
+/** A phone number reduced to digits, Nigerian local numbers as 234…, so the same guest is found however it was typed. */
+function phone_key(?string $phone): string {
+  $d = preg_replace('/\D+/', '', (string)$phone);
+  if (strlen($d) === 11 && $d[0] === '0') $d = '234' . substr($d, 1);   // 0803… → 234803…
+  return strlen($d) >= 7 ? substr($d, 0, 20) : '';
+}
 
 final class ApiError extends Exception {
   public function __construct(public int $status, string $message) { parent::__construct($message); }

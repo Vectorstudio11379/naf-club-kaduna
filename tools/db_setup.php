@@ -39,6 +39,30 @@ if (!val("select 1 from information_schema.columns where table_schema = database
     add column reservation_id bigint unsigned null after status, add constraint ord_res foreign key (reservation_id) references reservations(id)");
   echo "Upgraded orders: room-service charges can now go on a guest's bill.\n";
 }
+$col = fn(string $t, string $c) => (bool)val('select 1 from information_schema.columns where table_schema = database() and table_name = ? and column_name = ?', [$t, $c]);
+$alter = function (string $label, string $sql) { db()->exec($sql); echo "Upgraded: $label\n"; };
+if (!str_contains((string)val("select column_type from information_schema.columns where table_schema = database() and table_name = 'staff' and column_name = 'role'"), "'Bar'"))
+  $alter('Bar role', "alter table staff modify role enum('Front desk', 'Restaurant', 'Bar', 'Manager') null");
+if (!$col('room_types', 'max_guests')) $alter('guest limit per room type', "alter table room_types add column max_guests int not null default 2 after published");
+if (!$col('menu_items', 'outlet')) $alter('bar menu', "alter table menu_items add column outlet enum('Restaurant', 'Bar') not null default 'Restaurant' after available");
+if (!$col('orders', 'outlet')) $alter('bar orders', "alter table orders add column outlet enum('Restaurant', 'Bar') not null default 'Restaurant' after reservation_id");
+if (!$col('reservations', 'customer_id')) $alter('customers and check-in records on bookings', "alter table reservations
+    add column customer_id int unsigned null, add column checked_in_by int unsigned null, add column checked_in_at datetime null,
+    add column checked_out_by int unsigned null, add column checked_out_at datetime null,
+    add index (customer_id), add constraint res_cust foreign key (customer_id) references customers(id)");
+if (!str_contains((string)val("select column_type from information_schema.columns where table_schema = database() and table_name = 'payments' and column_name = 'dept'"), "'Bar'"))
+  $alter('Bar payments', "alter table payments modify dept enum('Accommodation', 'Restaurant', 'Bar', 'Conference', 'Other') not null");
+if (!$col('payments', 'conference_id')) $alter('conference payments', "alter table payments add column conference_id bigint unsigned null after order_id,
+    add constraint pay_conf foreign key (conference_id) references conference_bookings(id)");
+// every booking with a phone number becomes (or joins) a customer
+$n = 0;
+foreach (rows('select id, guest, phone, created_by from reservations where customer_id is null and phone is not null and phone <> "" order by id') as $r) {
+  $key = phone_key($r['phone']); if ($key === '') continue;
+  $cid = val('select id from customers where phone_key = ?', [$key]);
+  if (!$cid) { q('insert into customers (name, phone, phone_key, created_by) values (?,?,?,?)', [$r['guest'], $r['phone'], $key, $r['created_by']]); $cid = db()->lastInsertId(); }
+  q('update reservations set customer_id = ? where id = ?', [$cid, $r['id']]); $n++;
+}
+if ($n) echo "Linked $n past bookings to customers.\n";
 echo "Tables ready: " . implode(', ', array_column(rows('show tables'), array_key_first(rows('show tables')[0]))) . "\n";
 
 if (in_array('--seed', $args, true)) {

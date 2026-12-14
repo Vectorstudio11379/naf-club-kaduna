@@ -18,12 +18,15 @@
   const addDays = (s, n) => { const d = new Date(s + 'T00:00'); d.setDate(d.getDate() + n); return iso(d); };
   const nights = (a, b) => Math.max(0, Math.round((new Date(b + 'T00:00') - new Date(a + 'T00:00')) / 864e5));
   const hhmm = ts => new Date(ts).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
-  const ref = p => p.reservationId ? 'R-' + p.reservationId : p.orderId ? 'O-' + p.orderId : '—';
+  const ref = p => p.reservationId ? 'R-' + p.reservationId : p.orderId ? 'O-' + p.orderId : p.conferenceId ? 'C-' + p.conferenceId : '—';
   const withNames = S => {   // attach type names to rooms & reservations for display
     const nameOf = id => (S.types.find(t => t.id === id) || {}).name || '';
     S.rooms.forEach(r => r.type = nameOf(r.typeId));
     S.reservations.forEach(r => r.type = nameOf(r.typeId));
     S.payments.forEach(p => p.ref = ref(p));
+    (S.menu || []).forEach(m => m.outlet = m.outlet || 'Restaurant');
+    S.people = S.people || {}; S.conferences = S.conferences || [];
+    S.confPrices = S.confPrices || { Morning: 50000, Afternoon: 50000, Evening: 50000, 'Full day': 90000 };
     return S;
   };
 
@@ -305,6 +308,11 @@
       addRoom: r => call('addRoom', r),
       async deleteRoom(no) { await call('deleteRoom', { no }); },
       chargeOrder: id => call('chargeOrder', { id }),
+      customers: () => call('customers'),
+      customer: id => call('customer', { id }),
+      saveCustomer: c => call('saveCustomer', c),
+      saveConference: c => call('saveConference', c),
+      saveConfPrices: p => call('saveConfPrices', p),
       async settleRoomService(reservationId, method) { const d = await call('settleRoomService', { reservationId, method }); d.payments.forEach(p => p.ref = ref(p)); return d; },
       priceLog: () => call('priceLog'),
       getSettings: () => call('getSettings'),
