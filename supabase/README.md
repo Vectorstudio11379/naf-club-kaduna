@@ -1,5 +1,7 @@
 # Going live with Supabase
 
+> **Retired (December 2026).** The site now runs on its own API and MySQL database on Hostinger: see [`api/README.md`](../api/README.md). This folder is kept for reference, for the one-time data export (`export_for_hostinger.sql`), and as a rollback.
+
 Until these steps are done, the staff portal runs in **demo mode**, with sample data saved in each visitor's browser.
 
 ## 1. Create the project (you)

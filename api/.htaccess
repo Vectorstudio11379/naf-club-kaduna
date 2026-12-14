@@ -1,0 +1,10 @@
+# Only the API entry point is reachable; no folder listings.
+Options -Indexes
+DirectoryIndex index.php
+<FilesMatch "^(?!index\.php$).*">
+  Require all denied
+</FilesMatch>
+# API answers set their own caching (live data must never be served stale)
+<IfModule mod_expires.c>
+  ExpiresActive Off
+</IfModule>

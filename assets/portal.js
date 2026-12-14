@@ -559,7 +559,12 @@
   V.staff = () => head('Management', 'Staff', LIVE
     ? 'People who requested portal access. Choose a role and switch them on to let them in; switch off to remove access.'
     : 'In the live portal, staff request access with their email and a manager approves them here. (Demo list.)') +
-    `<div class="card"><div id="staffList"><p class="empty">Loading…</p></div></div>`;
+    `<div class="card"><div id="staffList"><p class="empty">Loading…</p></div></div>` +
+    (DB.getSettings ? `<div class="card" style="margin-top:20px"><div class="ch"><div><h3>Website assistant</h3>
+      <p>The chat on the website uses Google Gemini. Paste a key from aistudio.google.com (Get API key). It is stored on the server and never shown again.</p></div></div>
+      <form id="fAI" class="g-fields" style="max-width:520px" autocomplete="off"><p class="small" id="aiState">Checking…</p>
+        <label for="aiKey">New Gemini API key</label><input id="aiKey" class="inp" type="password" autocomplete="new-password" spellcheck="false" placeholder="Leave empty to keep the current key">
+        <div class="row-acts" style="justify-content:flex-start;margin-top:12px"><button class="btn primary sm" type="submit">Save key</button></div></form></div>` : '');
   AFTER.staff = async () => {
     let list = [];
     try { list = await DB.listStaff(); } catch (e) { toast(friendly(e), true); }
@@ -570,6 +575,14 @@
         <td><button class="sw" role="switch" aria-checked="${s.active}" aria-label="Portal access for ${esc(s.email)}" data-f="active"></button></td>
         <td style="text-align:right"><button class="btn primary sm" data-save-staff="${esc(s.userId)}" disabled>Save</button></td></tr>`).join('')}</tbody></table></div>`
       : '<p class="empty">No staff accounts yet.</p>';
+    if (!DB.getSettings || !$('fAI')) return;
+    const showAI = st => { $('aiState').innerHTML = st.geminiKeySet ? `Key saved (ending <b>${esc(st.geminiKeyEnd)}</b>). Visitors get ${st.chatLimit} questions a day.` : '<b style="color:var(--warn)">No key saved: the chat assistant cannot answer questions.</b>'; };
+    DB.getSettings().then(showAI).catch(e => { $('aiState').textContent = friendly(e); });
+    $('fAI').addEventListener('submit', async e => {
+      e.preventDefault(); const k = $('aiKey').value.trim();
+      if (!k) return toast('Paste the new key first', true);
+      try { showAI(await DB.saveSettings({ geminiKey: k })); $('aiKey').value = ''; toast('Gemini key saved'); } catch (err) { toast(friendly(err), true); }
+    });
   };
 
   /* ================= REPORTS (manager) ================= */
@@ -922,7 +935,7 @@
     if (!name || !email) return formErr('upErr', 'Enter your name and work email.');
     if (pw.length < 8) return formErr('upErr', 'Use a password of at least 8 characters.');
     $('upBtn').disabled = true;
-    try { await DB.signUp(name, email, pw); $('gateUp').reset(); showGate('gateWait'); $('waitMsg').textContent = `We've sent a confirmation link to ${email}. Confirm it, then a manager will approve your access.`; }
+    try { const msg = await DB.signUp(name, email, pw); $('gateUp').reset(); showGate('gateWait'); $('waitMsg').textContent = msg || `We've sent a confirmation link to ${email}. Confirm it, then a manager will approve your access.`; }
     catch (err) { formErr('upErr', err.message); }
     $('upBtn').disabled = false;
   });

@@ -2,9 +2,10 @@
    Every read and write the portal makes goes through window.NafData, so the storage can change
    (demo → Supabase → Hostinger) without touching the portal screens.
 
-   Two implementations with the same async API:
-     demo : sample data kept in this browser's localStorage (used when config.js has no Supabase keys)
-     live : Supabase (Postgres + Auth), protected by the rules in supabase/schema.sql
+   Three implementations with the same async API, chosen by assets/config.js:
+     apiUrl set        : the club's own API on Hostinger (api/index.php + MySQL)   <- in use
+     supabase keys set : Supabase (Postgres + Auth), kept as a fallback (supabase/schema.sql)
+     neither           : demo, sample data kept in this browser's localStorage
 */
 (() => {
   'use strict';
@@ -267,6 +268,50 @@
     };
   }
 
-  window.NafData = LIVE && window.supabase ? liveStore() : demoStore();
+  /* =====================================================================
+     LIVE — the club's own API on Hostinger (api/index.php + MySQL)
+     ===================================================================== */
+  function apiStore() {
+    const base = cfg.apiUrl.replace(/\/?$/, '/');
+    let onOut = null;
+    async function call(a, body = {}) {
+      let res;
+      try {
+        res = await fetch(`${base}?a=${a}`, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-NAF': '1' }, body: JSON.stringify(body) });
+      } catch (_) { throw new Error('Could not reach the server. Check your internet connection.'); }
+      const data = await res.json().catch(() => ({ error: `Server error (${res.status})` }));
+      if (res.status === 401 && a !== 'signin' && onOut) onOut('SIGNED_OUT');
+      if (!res.ok) throw new Error(data.error || `Server error (${res.status})`);
+      return data;
+    }
+    return {
+      mode: 'live',
+      session: () => call('session'),
+      async signIn(email, password) { await call('signin', { email, password }); },
+      async signUp(name, email, password) { return (await call('signup', { name, email, password })).message; },
+      async signOut() { await call('signout').catch(() => {}); },
+      async load() { return withNames(await call('load')); },
+      saveReservation: async r => ({ ...r, ...(await call('saveReservation', r)) }),
+      saveRoom: async room => { await call('saveRoom', room); return room; },
+      saveOrder: o => call('saveOrder', o),
+      async addPayment(p) { const out = await call('addPayment', p); out.ref = ref(out); return out; },
+      saveType: t => call('saveType', t),
+      saveMenuItem: m => call('saveMenuItem', m),
+      async deleteMenuItem(id) { await call('deleteMenuItem', { id }); },
+      listStaff: () => call('listStaff'),
+      saveStaff: async s => { await call('saveStaff', s); return s; },
+      priceLog: () => call('priceLog'),
+      getSettings: () => call('getSettings'),
+      saveSettings: s => call('saveSettings', s),
+      async report(from, to) {
+        const d = await call('report', { from, to });
+        const S = withNames({ types: d.types, rooms: [], reservations: d.reservations, payments: d.payments });
+        return { payments: S.payments, orders: d.orders, reservations: S.reservations, roomCount: d.roomCount };
+      },
+      onAuthChange(fn) { onOut = fn; },
+    };
+  }
+
+  window.NafData = cfg.apiUrl ? apiStore() : LIVE && window.supabase ? liveStore() : demoStore();
   window.NafData.helpers = { iso, TODAY, addDays, nights };
 })();

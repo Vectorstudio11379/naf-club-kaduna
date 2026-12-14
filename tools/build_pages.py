@@ -287,10 +287,10 @@ def page(file, title, desc, header_inner, body, extra="", nav_page=None, ld=(), 
 
 {WA_FLOAT}
 {extra}
-<script src="assets/config.js?v=2"></script>
-<script src="assets/rates.js?v=2"></script>
+<script src="assets/config.js?v=3"></script>
+<script src="assets/rates.js?v=3"></script>
 <script src="assets/main.js?v=3"></script>
-<script src="assets/chat.js?v=6"></script>
+<script src="assets/chat.js?v=7"></script>
 </body>
 </html>
 """
@@ -704,7 +704,7 @@ def sync_home():
     for name in ROOM_META:   # home room cards open that room's page
         s = re.sub(rf'<a class="room([^"]*)" href="[^"]*" data-room="{re.escape(name)}">', rf'<a class="room\1" href="{room_url(name)}" data-room="{name}">', s)
     if "assets/chat.js" not in s:   # website assistant
-        s = s.replace('<script src="assets/main.js?v=3"></script>', '<script src="assets/main.js?v=3"></script>\n<script src="assets/chat.js?v=6"></script>', 1)
+        s = s.replace('<script src="assets/main.js?v=3"></script>', '<script src="assets/main.js?v=3"></script>\n<script src="assets/chat.js?v=7"></script>', 1)
     # SEO: title, share tags, structured data, and a real <h1> for the hero line
     home_title = "NAF Club Kaduna — Hotel, Restaurant & Pool in GRA Kaduna"
     desc = re.search(r'<meta name="description" content="([^"]*)">', s).group(1)
@@ -727,7 +727,7 @@ def build_seo_files():
     today = date.today().isoformat()
     urls = "\n".join(f"  <url><loc>{abs_url(f)}</loc><lastmod>{today}</lastmod><priority>{'1.0' if f == 'index.html' else '0.8'}</priority></url>" for f in pages)
     (ROOT / "sitemap.xml").write_text(f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n{urls}\n</urlset>\n', encoding="utf-8")
-    (ROOT / "robots.txt").write_text(f"User-agent: *\nDisallow: /portal.html\n\nSitemap: {SITE}/sitemap.xml\n", encoding="utf-8")
+    (ROOT / "robots.txt").write_text(f"User-agent: *\nDisallow: /portal.html\nDisallow: /api/\n\nSitemap: {SITE}/sitemap.xml\n", encoding="utf-8")
     (ROOT / ".htaccess").write_text(HTACCESS, encoding="utf-8")
     # 1200x630 picture used when the site is shared on WhatsApp, Facebook, X, LinkedIn
     src = Image.open(ROOT / "images" / "aerial_shoot.webp").convert("RGB")

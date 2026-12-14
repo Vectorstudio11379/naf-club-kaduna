@@ -1,0 +1,2 @@
+# Nothing in this folder is ever served to a browser (database settings, schema, helpers).
+Require all denied

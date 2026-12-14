@@ -1,4 +1,5 @@
 User-agent: *
 Disallow: /portal.html
+Disallow: /api/
 
 Sitemap: https://nafclubkd.com/sitemap.xml

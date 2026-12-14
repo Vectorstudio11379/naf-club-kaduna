@@ -1,11 +1,12 @@
 /* NAF Club website assistant — chat widget with quick links.
-   Talks to the Supabase Edge Function "naf-chat" (supabase/functions/naf-chat), which holds the
-   AI key and enforces the question limit. The browser also remembers what is left so it can show it. */
+   Talks to the club's API (api/index.php?a=chat on Hostinger), which holds the AI key and
+   enforces the question limit. The browser also remembers what is left so it can show it. */
 (function () {
   'use strict';
   var cfg = window.NAFCLUB_CONFIG || {};
-  var ENDPOINT = cfg.chatUrl || (cfg.supabaseUrl ? cfg.supabaseUrl.replace(/\/$/, '') + '/functions/v1/naf-chat' : '');
-  var KEY = cfg.supabaseAnonKey || '';
+  var ENDPOINT = cfg.chatUrl || (cfg.apiUrl ? cfg.apiUrl.replace(/\/?$/, '/') + '?a=chat'
+    : cfg.supabaseUrl ? cfg.supabaseUrl.replace(/\/$/, '') + '/functions/v1/naf-chat' : '');
+  var KEY = cfg.apiUrl ? '' : cfg.supabaseAnonKey || '';
   var LIMIT = 4;
   var WA = 'https://wa.me/2348095595504';
 
@@ -217,7 +218,8 @@
     var turns = log.filter(function (m) { return !m.cls; }).map(function (m) { return { role: m.role, content: m.content }; }).slice(-(2 * LIMIT - 1));
     while (turns.length && turns[0].role !== 'user') turns.shift();
 
-    var headers = { 'Content-Type': 'application/json', apikey: KEY };
+    var headers = { 'Content-Type': 'application/json' };
+    if (KEY) headers.apikey = KEY;
     if (/^eyJ/.test(KEY)) headers.Authorization = 'Bearer ' + KEY;
 
     fetch(ENDPOINT, { method: 'POST', headers: headers, body: JSON.stringify({ visitor: visitor, messages: turns }) })

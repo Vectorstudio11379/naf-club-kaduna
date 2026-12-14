@@ -132,12 +132,15 @@
 </svg>
 
 <!-- config (Supabase keys) → data layer → portal -->
-<script src="assets/config.js?v=2"></script>
+<script src="assets/config.js?v=3"></script>
 <script>
-  // load the Supabase client only when keys are configured
-  if ((window.NAFCLUB_CONFIG || {}).supabaseUrl) document.write('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js"><\/script>');
+  // the portal runs on nafclubkd.com only (its sign-in cookie belongs to that address)
+  if (/github\.io$/.test(location.hostname)) location.replace('https://nafclubkd.com/portal.html');
+  // load the Supabase client only when the old Supabase setup is in use
+  var C = window.NAFCLUB_CONFIG || {};
+  if (C.supabaseUrl && !C.apiUrl) document.write('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js"><\/script>');
 </script>
-<script src="assets/data.js?v=2"></script>
-<script src="assets/portal.js?v=9"></script>
+<script src="assets/data.js?v=3"></script>
+<script src="assets/portal.js?v=10"></script>
 </body>
 </html>
