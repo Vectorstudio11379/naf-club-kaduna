@@ -9,6 +9,7 @@
    Per network address there is a wider cap (40 a day), so clearing the browser doesn't reset the limit. */
 declare(strict_types=1);
 
+const CHAT_FALLBACK_MODELS = ['gemini-flash-latest', 'gemini-flash-lite-latest'];
 const CHAT_DEFAULT_MODEL = 'gemini-3.8-flash';
 const CHAT_WINDOW_MIN = 24 * 60;
 const CHAT_IP_LIMIT = 40;
@@ -96,20 +97,36 @@ function chat_endpoint(string $method): never {
 
   try {
     $model = setting('gemini_model', CHAT_DEFAULT_MODEL);
-    $payload = [
+    $base = [
       'systemInstruction' => ['parts' => [['text' => implode("\n\n", [CHAT_RULES, CHAT_FACTS, chat_rates_text()])]]],
       'contents' => array_map(fn($m) => ['role' => $m['role'] === 'assistant' ? 'model' : 'user', 'parts' => [['text' => $m['content']]]], $messages),
-      'generationConfig' => ['maxOutputTokens' => 2048, 'thinkingConfig' => ['thinkingLevel' => 'LOW']],
     ];
-    $ch = curl_init("https://generativelanguage.googleapis.com/v1beta/models/" . rawurlencode($model) . ":generateContent");
-    curl_setopt_array($ch, [CURLOPT_POST => true, CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 50, CURLOPT_CONNECTTIMEOUT => 10,
-      CURLOPT_HTTPHEADER => ['Content-Type: application/json', 'x-goog-api-key: ' . $key], CURLOPT_POSTFIELDS => json_encode($payload, JSON_UNESCAPED_UNICODE)]);
-    $res = curl_exec($ch);
-    $code = (int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
-    $err = curl_error($ch);
-    curl_close($ch);
-    $data = is_string($res) ? (json_decode($res, true) ?: []) : [];
-    if ($res === false || $code !== 200) throw new RuntimeException("Gemini API error $code: " . ($data['error']['message'] ?? $err));
+    $resetAt = limit_reset_at($vKey, CHAT_WINDOW_MIN);
+    // Try the chosen model, then Google's "latest" aliases when it is busy, missing or overloaded.
+    $tries = array_values(array_unique([$model, ...CHAT_FALLBACK_MODELS]));
+    $deadline = microtime(true) + 45;
+    $data = null; $fails = [];
+    foreach ($tries as $i => $m) {
+      $left_s = (int)ceil($deadline - microtime(true));
+      if ($left_s < 5) break;
+      $payload = $base + ['generationConfig' => $i === 0 ? ['maxOutputTokens' => 2048, 'thinkingConfig' => ['thinkingLevel' => 'LOW']] : ['maxOutputTokens' => 2048]];
+      $ch = curl_init("https://generativelanguage.googleapis.com/v1beta/models/" . rawurlencode($m) . ":generateContent");
+      curl_setopt_array($ch, [CURLOPT_POST => true, CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => min($i === 0 ? 12 : 25, $left_s), CURLOPT_CONNECTTIMEOUT => 10, CURLOPT_IPRESOLVE => CURL_IPRESOLVE_V4,
+        CURLOPT_HTTPHEADER => ['Content-Type: application/json', 'x-goog-api-key: ' . $key], CURLOPT_POSTFIELDS => json_encode($payload, JSON_UNESCAPED_UNICODE)]);
+      $res = curl_exec($ch);
+      $code = (int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
+      $err = curl_error($ch);
+      $secs = round((float)curl_getinfo($ch, CURLINFO_TOTAL_TIME), 1);
+      curl_close($ch);
+      $d = is_string($res) ? (json_decode($res, true) ?: []) : [];
+      if ($res !== false && $code === 200) { $data = $d; break; }
+      $fails[] = "$m $code {$secs}s: " . ($d['error']['message'] ?? $err);
+      if ($code === 400 && $i === 0 && !str_contains((string)($d['error']['message'] ?? ''), 'thinking')) break;   // a bad request, not a busy model
+      if (in_array($code, [401, 403], true)) break;                                                                // the key itself is refused
+    }
+    db(true);   // the database may have dropped the idle connection while Gemini was thinking
+    if ($data === null) throw new RuntimeException('Gemini API failed: ' . implode(' | ', $fails));
+    if ($fails) error_log('NAF chat: answered after fallback; ' . implode(' | ', $fails));
 
     // Skip the model's internal "thought" parts; a blocked prompt has no candidates.
     $cand = $data['candidates'][0] ?? [];
@@ -118,7 +135,7 @@ function chat_endpoint(string $method): never {
     $text = trim($text);
     $blocked = !empty($data['promptFeedback']['blockReason']) || preg_match('/SAFETY|BLOCKLIST|PROHIBITED|SPII/', (string)($cand['finishReason'] ?? ''));
     if ($text === '' && !$blocked) throw new RuntimeException('Gemini returned no text (finishReason ' . ($cand['finishReason'] ?? 'none') . ')');
-    out(200, ['reply' => $text ?: CHAT_SORRY, 'remaining' => $left, 'limit' => $limit, 'resetAt' => limit_reset_at($vKey, CHAT_WINDOW_MIN)]);
+    out(200, ['reply' => $text ?: CHAT_SORRY, 'remaining' => $left, 'limit' => $limit, 'resetAt' => $resetAt]);
   } catch (RuntimeException $e) {
     // Give the question back — the visitor shouldn't lose one because of our error.
     limit_refund($vKey); limit_refund($ipKey);

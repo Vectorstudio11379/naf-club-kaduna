@@ -272,8 +272,12 @@ function act_getSettings(array $b): array {
 function act_saveSettings(array $b): array {
   need('Manager');
   if (array_key_exists('geminiKey', $b)) {
-    $k = str_in($b, 'geminiKey', 200, false);
-    if ($k !== '' && !preg_match('/^[A-Za-z0-9_\-]{20,200}$/', $k)) fail(400, 'That does not look like a Gemini API key.');
+    // Tolerate what copying adds (spaces, line breaks, quotes, a "GEMINI_API_KEY=" prefix); key formats vary, so only
+    // insist on 20+ visible characters with no spaces inside.
+    $k = preg_replace('/\s+/', '', str_in($b, 'geminiKey', 400, false));
+    $k = preg_replace('/^(GEMINI_API_KEY|GOOGLE_API_KEY|API_KEY)[=:]/i', '', $k);
+    $k = trim($k, "\"'`");
+    if ($k !== '' && !preg_match('/^[\x21-\x7E]{20,300}$/', $k)) fail(400, 'That does not look like a Gemini API key. Copy it again from aistudio.google.com → Get API key.');
     set_setting('gemini_key', $k);
   }
   if (array_key_exists('geminiModel', $b)) {

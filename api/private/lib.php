@@ -25,8 +25,10 @@ function cfg(): array {
   return $c;
 }
 
-function db(): PDO {
+/** The shared connection. db(true) opens a fresh one, e.g. after a long outside call (shared hosting drops idle connections). */
+function db(bool $reconnect = false): PDO {
   static $pdo = null;
+  if ($reconnect) $pdo = null;
   if ($pdo === null) {
     $d = cfg()['db'];
     $pdo = new PDO("mysql:host={$d['host']};port=" . ($d['port'] ?? 3306) . ";dbname={$d['name']};charset=utf8mb4", $d['user'], $d['pass'], [
