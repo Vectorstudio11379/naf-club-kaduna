@@ -70,8 +70,10 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .s-brand{display:flex;align-items:center;gap:10px;padding:4px 10px 24px;font-weight:600;font-size:16px;letter-spacing:-.02em}
 .s-brand img{width:34px;height:34px;object-fit:contain}
 .s-brand small{display:block;font-weight:400;font-size:12px;color:rgba(255,255,255,.5);letter-spacing:0}
-.s-nav{display:flex;flex-direction:column;gap:2px}
-.s-nav a{display:flex;align-items:center;gap:12px;height:42px;padding:0 12px;border-radius:10px;font-size:14px;color:rgba(255,255,255,.68);transition:background .2s,color .2s}
+.s-nav{display:flex;flex-direction:column;gap:2px;flex:1 1 auto;min-height:0;overflow-y:auto;margin:0 -6px;padding:0 6px;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.2) transparent}
+.s-h{margin:14px 12px 4px;font-size:10.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:rgba(255,255,255,.38)}
+.s-h:first-child{margin-top:0}
+.s-nav a{display:flex;flex:none;align-items:center;gap:12px;height:38px;padding:0 12px;border-radius:10px;font-size:14px;color:rgba(255,255,255,.68);transition:background .2s,color .2s}
 .s-nav a:hover{background:rgba(255,255,255,.06);color:#fff}
 .s-nav a.on{background:rgba(255,255,255,.1);color:#fff}
 .s-nav a.on svg{color:var(--sky)}
@@ -400,3 +402,18 @@ table.edit td{white-space:normal}
   .gate-card{padding:28px 22px}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ---- workflow upgrade: housekeeping, deadlines, voids, laundry, extension screens ---- */
+.st-dirty{background:#fdecea;color:#b3261e}.st-inspection{background:#e8f0fe;color:#1a56b8}
+.st-expired{background:var(--bad-bg);color:var(--bad)}.st-void{background:#eceff3;color:#5f6b7a;text-decoration:line-through}
+.st-ok{background:var(--ok-bg, #e6f4ea);color:var(--ok, #1e7b34)}
+.c-dirty{background:#b3261e}.c-inspection{background:#1a73e8}
+.tile.t-dirty:before{background:#b3261e}.tile.t-inspection:before{background:#1a73e8}
+.order .where i.k-laundry{background:#e6f4f1;color:#0f6b5c}
+.linkbtn{background:none;border:0;padding:0;color:var(--royal);font:inherit;font-size:13px;font-weight:500;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+.order .linkbtn{display:block;margin:8px 0 0 auto;color:var(--ink-3)}
+.g-line label,.rq-line label{font-size:11px}
+@media (max-width:640px){.g-line,.rq-line{grid-template-columns:1fr 1fr!important}}
+
+/* manager overview: department panels */
+.glance .card{padding-bottom:10px}.gl-l{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid var(--line);font-size:13px}.gl-l:first-of-type{border-top:0}.gl-l span{color:var(--ink-2)}.gl-l b{font-weight:600;font-variant-numeric:tabular-nums}

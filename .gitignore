@@ -7,3 +7,6 @@ Thumbs.db
 # server secrets
 api/private/config.php
 api/private/config.local.php
+
+# photos of service IDs and receipts (kept on the server only)
+api/private/uploads/

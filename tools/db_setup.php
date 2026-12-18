@@ -54,6 +54,64 @@ if (!str_contains((string)val("select column_type from information_schema.column
   $alter('Bar payments', "alter table payments modify dept enum('Accommodation', 'Restaurant', 'Bar', 'Conference', 'Other') not null");
 if (!$col('payments', 'conference_id')) $alter('conference payments', "alter table payments add column conference_id bigint unsigned null after order_id,
     add constraint pay_conf foreign key (conference_id) references conference_bookings(id)");
+// client workflow upgrade (Dec 2026): roles, housekeeping, discounts, corporate billing, services, procurement
+$enumHas = fn(string $t, string $c, string $v) => str_contains((string)val('select column_type from information_schema.columns where table_schema = database() and table_name = ? and column_name = ?', [$t, $c]), "'$v'");
+if (!$enumHas('staff', 'role', 'Accounts'))
+  $alter('new staff roles', "alter table staff modify role enum('Front desk', 'Restaurant', 'Bar', 'Kitchen', 'Housekeeping', 'Supply officer', 'Accounts', 'Manager') null");
+if (!$enumHas('rooms', 'status', 'dirty')) {
+  $alter('housekeeping room statuses', "alter table rooms modify status enum('available', 'occupied', 'dirty', 'cleaning', 'inspection', 'maintenance') not null default 'available'");
+  q("update rooms set status = 'dirty' where status = 'cleaning'");   // rooms waiting for cleaning start as dirty
+}
+if (!$enumHas('menu_items', 'outlet', 'Laundry'))
+  $alter('laundry price list and bar stock links', "alter table menu_items modify outlet enum('Restaurant', 'Bar', 'Laundry') not null default 'Restaurant',
+    add column stock_item_id int unsigned null after outlet, add column stock_qty decimal(10,3) not null default 1 after stock_item_id");
+if (!$col('customers', 'category'))
+  $alter('customer categories and service ID checks', "alter table customers
+    add column category enum('Regular', 'Military', 'Paramilitary', 'NGO') not null default 'Regular' after marketing,
+    add column service_no varchar(60) null after category, add column service_org varchar(160) null after service_no,
+    add column id_photo varchar(80) null after service_org, add column verified_by int unsigned null after id_photo, add column verified_at datetime null after verified_by");
+if (!$col('reservations', 'group_id'))
+  $alter('group, corporate, discount and deadline fields on bookings', "alter table reservations
+    modify status enum('pending', 'confirmed', 'checked-in', 'checked-out', 'cancelled', 'expired') not null default 'confirmed',
+    add column group_id bigint unsigned null, add column corporate_id int unsigned null,
+    add column billing enum('individual', 'corporate') not null default 'individual',
+    add column category varchar(20) not null default 'Regular', add column gross_amount decimal(12,2) null,
+    add column discount_pct decimal(5,2) not null default 0, add column deadline datetime null, add column deadline_note varchar(255) null,
+    add index (corporate_id),
+    add constraint res_grp foreign key (group_id) references group_bookings(id),
+    add constraint res_corp foreign key (corporate_id) references corporate_accounts(id)");
+if (!$col('orders', 'service_charge'))
+  $alter('room-service charge, laundry orders and voids', "alter table orders
+    modify status enum('new', 'preparing', 'served', 'charged', 'paid', 'void') not null default 'new',
+    modify outlet enum('Restaurant', 'Bar', 'Laundry') not null default 'Restaurant',
+    add column service_charge decimal(12,2) not null default 0 after outlet,
+    add column void_reason varchar(255) null after service_charge, add column void_by int unsigned null after void_reason");
+if (!$col('conference_bookings', 'price_status'))
+  $alter('banquet quotations and approved prices', "alter table conference_bookings
+    add column event_type varchar(60) null after status, add column layout varchar(60) null after event_type,
+    add column equipment varchar(255) null after layout, add column quoted_amount decimal(12,2) null after equipment,
+    add column price_status enum('quote', 'approved') not null default 'approved' after quoted_amount,
+    add column approved_by int unsigned null after price_status, add column approved_at datetime null after approved_by");
+if (!$col('payments', 'charge_id'))
+  $alter('payment links to posted services, settlements, verification and shifts', "alter table payments
+    modify dept enum('Accommodation', 'Restaurant', 'Bar', 'Laundry', 'Conference', 'Other') not null,
+    add column charge_id bigint unsigned null, add column corporate_payment_id bigint unsigned null,
+    add column verified_by int unsigned null, add column verified_at datetime null, add column shift_id bigint unsigned null,
+    add index (charge_id),
+    add constraint pay_chg foreign key (charge_id) references charges(id),
+    add constraint pay_cpay foreign key (corporate_payment_id) references corporate_payments(id)");
+// payments recorded before verification existed count as verified by whoever took them
+$n = q('update payments set verified_by = created_by, verified_at = created_at where verified_at is null and id < 100000 and created_at < ?', [date('Y-m-d H:i:s', strtotime('2026-12-19'))])->rowCount();
+if ($n) echo "Marked $n earlier payments as verified.\n";
+// room-service orders already on a guest's bill become posted charges
+$n = 0;
+foreach (rows("select o.*, r.guest from orders o join reservations r on r.id = o.reservation_id where o.status = 'charged'
+               and not exists (select 1 from charges c where c.order_id = o.id)") as $o) {
+  q('insert into charges (reservation_id, guest, dept, description, amount, order_id, created_at, created_by) values (?,?,?,?,?,?,?,?)',
+    [$o['reservation_id'], $o['guest'], str_starts_with($o['location'], 'Room ') ? 'Room service' : 'Restaurant', "O-{$o['id']} · {$o['location']}", $o['total'], $o['id'], $o['created_at'], $o['created_by']]);
+  $n++;
+}
+if ($n) echo "Moved $n room-bill orders to the guest bill ledger.\n";
 // every booking with a phone number becomes (or joins) a customer
 $n = 0;
 foreach (rows('select id, guest, phone, created_by from reservations where customer_id is null and phone is not null and phone <> "" order by id') as $r) {

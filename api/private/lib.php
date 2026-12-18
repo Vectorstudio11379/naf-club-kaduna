@@ -6,7 +6,7 @@ date_default_timezone_set('Africa/Lagos');
 
 const SESSION_COOKIE = 'naf_s';
 const SESSION_DAYS = 30;
-const ROLES = ['Front desk', 'Restaurant', 'Bar', 'Manager'];
+const ROLES = ['Front desk', 'Restaurant', 'Bar', 'Kitchen', 'Housekeeping', 'Supply officer', 'Accounts', 'Manager'];
 
 /** A phone number reduced to digits, Nigerian local numbers as 234…, so the same guest is found however it was typed. */
 function phone_key(?string $phone): string {
@@ -67,7 +67,9 @@ function body(): array {
   static $b = null;
   if ($b === null) {
     $raw = file_get_contents('php://input') ?: '';
-    if (strlen($raw) > 200000) fail(413, 'Request too large');
+    // photos of service IDs and receipts are larger than everyday requests
+    $max = in_array($_GET['a'] ?? '', ['verifyId', 'reqAction'], true) ? 6000000 : 200000;
+    if (strlen($raw) > $max) fail(413, 'Request too large');
     $b = $raw === '' ? [] : json_decode($raw, true);
     if (!is_array($b)) fail(400, 'Bad request');
   }

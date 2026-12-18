@@ -27,6 +27,7 @@
     (S.menu || []).forEach(m => m.outlet = m.outlet || 'Restaurant');
     S.people = S.people || {}; S.conferences = S.conferences || [];
     S.confPrices = S.confPrices || { Morning: 50000, Afternoon: 50000, Evening: 50000, 'Full day': 90000 };
+    S.corporates = S.corporates || [];
     return S;
   };
 
@@ -308,6 +309,10 @@
       addRoom: r => call('addRoom', r),
       async deleteRoom(no) { await call('deleteRoom', { no }); },
       chargeOrder: id => call('chargeOrder', { id }),
+      async payOrder(id, method) { const d = await call('payOrder', { id, method }); d.payment.ref = ref(d.payment); return d; },
+      postOrder: b => call('postOrder', b),
+      voidOrder: (id, reason) => call('voidOrder', { id, reason }),
+      call,   // generic access for the workflow screens in portal-hms.js
       customers: () => call('customers'),
       customer: id => call('customer', { id }),
       saveCustomer: c => call('saveCustomer', c),

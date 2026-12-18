@@ -19,9 +19,11 @@
   const sum = (list, f = x => x.amount) => list.reduce((s, x) => s + f(x), 0);
 
   /* ---------------- labels ---------------- */
-  const STATUS_RES = { pending: 'Pending', confirmed: 'Confirmed', 'checked-in': 'Checked in', 'checked-out': 'Checked out', cancelled: 'Cancelled' };
-  const STATUS_ROOM = { available: 'Available', occupied: 'Occupied', cleaning: 'Cleaning', maintenance: 'Maintenance' };
-  const STATUS_ORD = { new: 'New', preparing: 'Preparing', served: 'Served', charged: 'On room bill', paid: 'Paid' };
+  const STATUS_RES = { pending: 'Pending', confirmed: 'Confirmed', 'checked-in': 'Checked in', 'checked-out': 'Checked out', cancelled: 'Cancelled', expired: 'Expired' };
+  const STATUS_ROOM = { available: 'Available', occupied: 'Occupied', dirty: 'Dirty', cleaning: 'Cleaning', inspection: 'Inspection', maintenance: 'Maintenance' };
+  const ROOM_KEYS = Object.keys(STATUS_ROOM);
+  const STATUS_ORD = { new: 'New', preparing: 'Preparing', served: 'Served', charged: 'On guest bill', paid: 'Paid', void: 'Voided' };
+  const CATS = ['Regular', 'Military', 'Paramilitary', 'NGO'];
   const METHODS = ['Transfer', 'POS', 'Cash'];
   const HOTEL_DEPTS = ['Accommodation', 'Conference', 'Other'];
   const pill = (st, map) => `<span class="pill st-${st}">${map[st] || st}</span>`;
@@ -29,19 +31,36 @@
   const rc = r => 'R-' + r.id, oc = o => 'O-' + o.id;
 
   /* ---------------- roles ---------------- */
+  const EXT = window.NafExt || null;   // assets/portal-hms.js: corporate, groups, finance, requisitions, stock, approvals
   const NAV = {
     overview: ['Overview', 'i-grid'], kitchen: ['Dashboard', 'i-grid'], reservations: ['Reservations', 'i-cal'], rooms: ['Rooms', 'i-bed'],
     restaurant: ['Orders', 'i-dish'], menu: ['Menu', 'i-list'], prices: ['Prices', 'i-tag'], payments: ['Payments', 'i-naira'],
-    reports: ['Reports', 'i-chart'], staff: ['Staff', 'i-user'], customers: ['Customers', 'i-users'], conference: ['Conference', 'i-hall'],
+    reports: ['Reports', 'i-chart'], staff: ['Staff & settings', 'i-user'], customers: ['Customers', 'i-users'], conference: ['Banquet hall', 'i-hall'],
+    ...(EXT ? EXT.nav : {}),
   };
+  const NAV_GROUPS = [
+    ['Front office', ['overview', 'kitchen', 'approvals', 'reservations', 'groups', 'rooms', 'conference', 'customers', 'corporate']],
+    ['Food, drink & laundry', ['restaurant', 'menu']],
+    ['Store', ['requisitions', 'stock']],
+    ['Money', ['payments', 'finance', 'shift', 'reports']],
+    ['Admin', ['staff', 'prices', 'audit']],
+  ];
+  const ALL_DEPTS = ['Accommodation', 'Restaurant', 'Bar', 'Laundry', 'Conference', 'Other'];
   const ROLES = {
-    'Front desk': { views: ['overview', 'reservations', 'rooms', 'conference', 'customers', 'restaurant', 'payments'], depts: ['Accommodation', 'Conference', 'Other'], blurb: 'Front office' },
-    'Restaurant': { views: ['kitchen', 'restaurant', 'menu', 'payments'], depts: ['Restaurant'], blurb: 'Food & beverage' },
-    'Bar': { views: ['restaurant', 'menu', 'payments'], depts: ['Bar'], blurb: 'Bar & nightclub' },
-    'Manager': { views: ['overview', 'reservations', 'rooms', 'conference', 'customers', 'restaurant', 'prices', 'payments', 'reports', 'staff'], depts: ['Accommodation', 'Restaurant', 'Bar', 'Conference', 'Other'], blurb: 'Full access' },
+    'Front desk': { views: ['overview', 'reservations', 'groups', 'rooms', 'conference', 'customers', 'corporate', 'restaurant', 'payments', 'shift'], depts: ['Accommodation', 'Conference', 'Other'], blurb: 'Front office' },
+    'Restaurant': { views: ['kitchen', 'restaurant', 'menu', 'payments', 'shift'], depts: ['Restaurant'], blurb: 'Waiters & cashier' },
+    'Kitchen': { views: ['kitchen', 'restaurant', 'requisitions', 'stock'], depts: [], blurb: 'Kitchen' },
+    'Bar': { views: ['restaurant', 'menu', 'payments', 'requisitions', 'stock', 'shift'], depts: ['Bar'], blurb: 'Bar & nightclub' },
+    'Housekeeping': { views: ['rooms', 'restaurant', 'menu', 'payments', 'shift'], depts: ['Laundry'], blurb: 'Housekeeping & laundry' },
+    'Supply officer': { views: ['requisitions', 'stock'], depts: [], blurb: 'Purchasing & store' },
+    'Accounts': { views: ['finance', 'payments', 'corporate', 'requisitions', 'reports', 'shift'], depts: ALL_DEPTS, blurb: 'Accounts & cashier' },
+    'Manager': { views: ['overview', 'approvals', 'reservations', 'groups', 'rooms', 'conference', 'customers', 'corporate', 'restaurant', 'finance', 'requisitions', 'stock', 'prices', 'payments', 'reports', 'staff', 'audit'], depts: ALL_DEPTS, blurb: 'Full access' },
   };
   let role = 'Front desk', me = null, S = null;
-  const RC = () => { const c = ROLES[role] || ROLES['Front desk']; return DB.customers ? c : { ...c, views: c.views.filter(v => !['customers', 'conference'].includes(v)) }; };
+  // demo mode has no server, so the screens that need one are hidden there
+  const RC = () => { const c = ROLES[role] || ROLES['Front desk'], ext = EXT ? Object.keys(EXT.nav) : [];
+    return { ...c, views: c.views.filter(v => (DB.customers || !['customers', 'conference'].includes(v)) && (DB.call || !ext.includes(v)) && (V[v] || !ext.includes(v))) }; };
+  const POL = () => (S && S.policy) || { discounts: { Military: 25, Paramilitary: 15, NGO: 10 }, roomServicePct: 10, deadlineHour: 18, checkoutBalance: 'manager', banquetDeposit: 50 };
 
   /* ---------------- lookups ---------------- */
   const typeById = id => S.types.find(t => t.id === id);
@@ -50,12 +69,13 @@
   const resById = id => S.reservations.find(r => r.id === +id);
   const roomByNo = no => S.rooms.find(r => r.no === no);
   const occupantOf = no => S.reservations.find(r => r.unit === no && r.status === 'checked-in');
-  const orderTotal = o => o.items.reduce((s, x) => s + x.qty * x.price, 0);
-  const balance = r => Math.max(0, (r.amount || 0) - (r.paid || 0));   // room charges still to pay
+  const itemsTotal = o => o.items.reduce((s, x) => s + x.qty * x.price, 0);
+  const orderTotal = o => o.total != null ? o.total : itemsTotal(o);   // includes the room-service charge
+  const balance = r => Math.max(0, (r.amount || 0) - (r.paid || 0) - (r.writtenOff || 0));   // room charges still to pay
   const who = id => (id && S && S.people && S.people[id]) || '';           // staff name for a "done by" id
   const when = dt => { if (!dt) return ''; const d = new Date(dt.replace(' ', 'T')); return `${fmtD(iso(d))} ${d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`; };
   const OUTLET_OF = where => /^(Bar|Nightclub)\b/.test(where) ? 'Bar' : 'Restaurant';
-  const myOutlet = () => role === 'Bar' ? 'Bar' : 'Restaurant';
+  const myOutlet = () => role === 'Bar' ? 'Bar' : role === 'Housekeeping' ? 'Laundry' : 'Restaurant';
   const named = r => { r.type = (typeById(r.typeId) || {}).name || r.type || ''; return r; };
 
   /* ---------------- ui helpers ---------------- */
@@ -90,29 +110,43 @@
   /* ---------------- actions: reservations & rooms ---------------- */
   async function setResStatus(id, status) {
     const r = resById(id); if (!r) return;
-    const next = { ...r, status }; let room = null, msg;
+    const next = { ...r, status }; let msg;
+    delete next.payment;
     if (status === 'checked-in') {
-      room = r.unit && roomByNo(r.unit);
-      if (!room || room.status !== 'available') room = S.rooms.find(x => x.typeId === r.typeId && x.status === 'available');
-      if (!room) return toast(`No ${r.type} is available right now`, true);
+      let room = r.unit && roomByNo(r.unit);
+      if (!room || room.status !== 'available' || room.typeId !== r.typeId) room = S.rooms.find(x => x.typeId === r.typeId && x.status === 'available');
+      if (!room) return toast(`No ${r.type} is ready. Housekeeping must make one available first`, true);
       next.unit = room.no; msg = `${r.guest} checked in to room ${room.no}`;
-    } else if (status === 'checked-out') { room = roomByNo(r.unit); msg = `${r.guest} checked out. Room ${r.unit} sent for cleaning`; }
+    } else if (status === 'checked-out') msg = `${r.guest} checked out. Room ${r.unit} sent to housekeeping`;
     else msg = `Reservation ${rc(r)} ${STATUS_RES[status].toLowerCase()}`;
     await act(async () => {
-      Object.assign(r, named(await DB.saveReservation(next)));
-      if (room) { room.status = status === 'checked-in' ? 'occupied' : 'cleaning'; await DB.saveRoom(room); }
+      const saved = named(await DB.saveReservation(next)), rs = saved.roomStatus;
+      delete saved.roomStatus; delete saved.payment;
+      Object.assign(r, saved);
+      const rm = roomByNo(r.unit);
+      if (rm && rs) rm.status = rs;
+      else if (rm && !LIVE && ['checked-in', 'checked-out'].includes(status)) { rm.status = status === 'checked-in' ? 'occupied' : 'dirty'; await DB.saveRoom(rm); }
     }, msg);
   }
 
   function resForm(r) {
     const isNew = !r, t0 = S.types[0] || { name: '' };
+    const corps = (S.corporates || []).filter(c => c.postingApproved && c.active);
+    // a booking keeps the discount rate it was made at; new ones use today's policy
+    const pctOf = c => c === 'Regular' ? 0 : r && r.category === c && r.discountPct != null ? r.discountPct : (POL().discounts[c] || 0);
     r = r || { guest: '', phone: '', type: t0.name, typeId: t0.id, checkIn: TODAY, checkOut: addDays(TODAY, 1), guests: 2, source: 'Phone', notes: '', status: 'confirmed' };
     openModal(isNew ? 'New reservation' : `Edit ${rc(r)}`, `
       <form class="form" id="fRes" novalidate>
         <div class="full"><label for="rG">Guest name</label><input id="rG" value="${esc(r.guest)}" required></div>
         <div><label for="rP">Phone <span style="color:var(--bad)">*</span></label><input id="rP" type="tel" value="${esc(r.phone)}" required placeholder="0803 000 0000"></div>
         <div><label for="rE">Email <span class="small" style="text-transform:none;letter-spacing:0">(optional)</span></label><input id="rE" type="email" value="${esc(r.email || '')}"></div>
-        <div><label for="rS">Source</label><select id="rS">${opt(['Phone', 'WhatsApp', 'Website', 'Walk-in'], r.source)}</select></div>
+        <div><label for="rS">Source</label><select id="rS">${opt(['Phone', 'WhatsApp', 'Website', 'Walk-in', ...(r.source === 'Corporate' ? ['Corporate'] : [])], r.source)}</select></div>
+        <div><label for="rC">Guest category</label><select id="rC">${CATS.map(c => `<option value="${c}"${c === (r.category || 'Regular') ? ' selected' : ''}>${c}${pctOf(c) ? ` · ${pctOf(c)}% off rooms` : ''}</option>`).join('')}</select></div>
+        <div id="rOrgBox" hidden><label for="rOrg">NGO name</label><input id="rOrg" value="${esc(r.org || '')}" placeholder="Registered name of the NGO"></div>
+        <div class="full"${corps.length || r.billing === 'corporate' ? '' : ' hidden'}><label for="rB">Who pays</label><select id="rB"${r.groupId ? ' disabled' : ''}><option value="">The guest</option>${corps.map(c =>
+          `<option value="${c.id}"${r.billing === 'corporate' && c.id === r.corporateId ? ' selected' : ''}>Post to ${esc(c.name)}</option>`).join('')}</select>
+          <p class="hint">Only corporate accounts a manager approved for posting are listed. Posted stays are settled by the organisation.</p></div>
+        <div class="full" id="rDl" hidden><p class="hint">Unpaid phone and WhatsApp bookings are held until ${POL().deadlineHour}:00 today (tomorrow if it is later), then expire. A cash or POS payment, or a transfer once Accounts verifies it, confirms the booking.</p></div>
         <div class="full"><label for="rT">Room type</label><select id="rT">${S.types.map(t => `<option value="${t.id}"${t.id === r.typeId ? ' selected' : ''}>${esc(t.name)} · ${naira(t.rate)}/night</option>`).join('')}</select></div>
         <div><label for="rI">Check-in</label><input id="rI" type="date" value="${r.checkIn}"></div>
         <div><label for="rO">Check-out</label><input id="rO" type="date" value="${r.checkOut}"></div>
@@ -127,17 +161,22 @@
         <div class="full m-foot"><button type="button" class="btn ghost" data-close>Cancel</button><button class="btn primary">${isNew ? 'Create reservation' : 'Save changes'}</button></div>
       </form>`, () => {
       const rate = () => (typeById(+$('rT').value) || {}).rate || 0;
-      const due = () => Math.max(0, rate() * nights($('rI').value, $('rO').value) - (r.paid || 0));
+      const pct = () => pctOf($('rC').value);
+      const net = () => Math.round(rate() * nights($('rI').value, $('rO').value) * (1 - pct() / 100) * 100) / 100;
+      const due = () => Math.max(0, net() - (r.paid || 0));
       const payNow = () => { const k = $('rPay').value, d = due();
         return k === 'half' ? Math.round(d / 2) : k === 'full' ? d : k === 'other' ? Math.max(0, +$('rPa').value || 0) : 0; };
       const tot = () => {
         const n = nights($('rI').value, $('rO').value), k = $('rPay').value;
-        $('rTot').textContent = n ? `${naira(rate() * n)} · ${n} night${n > 1 ? 's' : ''}` : '—';
+        $('rTot').textContent = n ? (pct() ? `${naira(rate() * n)} − ${pct()}% = ${naira(net())}` : naira(net())) + ` · ${n} night${n > 1 ? 's' : ''}` : '—';
+        const corp = !!$('rB').value; $('rOrgBox').hidden = $('rC').value !== 'NGO';
+        $('rPay').closest('div').hidden = corp; $('rPm').closest('div').hidden = corp; if (corp) $('rPay').value = 'none';
+        $('rDl').hidden = !isNew || corp || !['Phone', 'WhatsApp'].includes($('rS').value);
         $('rPm').disabled = k === 'none'; $('rPaBox').hidden = k !== 'other';
         const now = payNow();
         $('rBal').textContent = k === 'none' || !n ? '' : `Paying ${naira(now)} now · balance after this ${naira(Math.max(0, due() - now))}`;
       };
-      ['rI', 'rO', 'rT', 'rPay', 'rPa'].forEach(id => $(id).addEventListener('input', tot)); tot();
+      ['rI', 'rO', 'rT', 'rPay', 'rPa', 'rC', 'rB', 'rS'].forEach(id => $(id).addEventListener('input', tot)); tot();
       const guestOpts = () => { const max = (typeById(+$('rT').value) || {}).maxGuests || 2, cur = Math.min(+$('rN').value || r.guests || 1, max);
         $('rN').innerHTML = opt(Array.from({ length: max }, (_, i) => String(i + 1)), String(cur)); };
       $('rT').addEventListener('input', guestOpts); guestOpts();
@@ -149,8 +188,11 @@
         const em = $('rE').value.trim();
         if (em && !/^\S+@\S+\.\S+$/.test(em)) return ($('rErr').textContent = 'That email address does not look right.');
         if (!ci || !co || co <= ci) return ($('rErr').textContent = 'Check-out must be after check-in.');
+        if ($('rC').value === 'NGO' && !$('rOrg').value.trim()) return ($('rErr').textContent = "Enter the NGO's name for the NGO discount.");
+        const corpId = r.groupId ? r.corporateId : (+$('rB').value || null);
         const data = { ...r, guest: g, phone: $('rP').value.trim(), email: $('rE').value.trim(), source: $('rS').value, typeId: +$('rT').value, checkIn: ci, checkOut: co,
-          guests: +$('rN').value, notes: $('rNo').value.trim(), amount: rate() * nights(ci, co) };
+          guests: +$('rN').value, notes: $('rNo').value.trim(), amount: rate() * nights(ci, co),   // before the discount; the server applies it
+          category: $('rC').value, org: $('rOrg').value.trim(), corporateId: corpId, billing: r.groupId ? r.billing : (corpId ? 'corporate' : 'individual') };
         if (!$('rSt').disabled) data.status = $('rSt').value === 'Pending' ? 'pending' : 'confirmed';
         delete data.payment;
         if ($('rPay').value !== 'none') {
@@ -179,18 +221,24 @@
       pending: [['confirmed', 'Confirm', 'primary'], ['cancelled', 'Cancel booking', 'danger']],
       confirmed: [['checked-in', 'Check in', 'primary'], ['cancelled', 'Cancel booking', 'danger']],
       'checked-in': [['checked-out', 'Check out', 'primary']],
+      expired: [['cancelled', 'Cancel booking', 'danger']],
     }[r.status] || [];
+    const F = EXT && LIVE ? EXT.fn : null, idNeeded = ['Military', 'Paramilitary'].includes(r.category) && r.discountPct > 0 && !r.idVerified;
+    const late = r.deadline && new Date(r.deadline.replace(' ', 'T')) < new Date();
     openModal(`${rc(r)} · ${r.guest}`, `
       <dl class="dl">
         <dt>Status</dt><dd>${pill(r.status, STATUS_RES)}</dd>
+        ${r.deadline && ['pending', 'expired'].includes(r.status) ? `<dt>Pay by</dt><dd><b${late ? ' style="color:var(--bad)"' : ' style="color:var(--warn)"'}>${when(r.deadline)}</b>${late ? ' · deadline passed' : ''}${r.deadlineNote ? `<div class="small">Extended: ${esc(r.deadlineNote)}</div>` : ''}</dd>` : ''}
+        ${r.category && r.category !== 'Regular' ? `<dt>Category</dt><dd>${esc(r.category)} · ${r.discountPct}% off the room${['Military', 'Paramilitary'].includes(r.category) ? (r.idVerified ? ' · <span style="color:var(--ok)">service ID verified</span>' : ' · <b style="color:var(--warn)">service ID not verified yet</b>') : ''}</dd>` : ''}
+        ${r.billing === 'corporate' ? `<dt>Billed to</dt><dd><b>${esc(r.account || 'Corporate account')}</b> (posting)${r.groupId ? ` · group G-${r.groupId}` : ''}</dd>` : r.groupId ? `<dt>Group</dt><dd>G-${r.groupId}</dd>` : ''}
         <dt>Phone</dt><dd>${esc(r.phone) || '—'}${r.email ? ` · ${esc(r.email)}` : ''}</dd>
         <dt>Room</dt><dd>${esc(r.type)}${r.unit ? ` · <b>Room ${r.unit}</b>` : ''}</dd>
         <dt>Stay</dt><dd>${fmtD(r.checkIn)} → ${fmtD(r.checkOut)} · ${nights(r.checkIn, r.checkOut)} nights · ${r.guests} guest${r.guests > 1 ? 's' : ''}</dd>
         <dt>Source</dt><dd>${esc(r.source)}</dd>
-        <dt>Room total</dt><dd class="num">${naira(r.amount)}</dd>
-        <dt>Paid</dt><dd class="num">${naira(paid)}${paid && bal ? ` <span class="small">(${Math.round(paid / r.amount * 100)}%)</span>` : ''}</dd>
+        <dt>Room total</dt><dd class="num">${r.discountPct ? `<span class="small" style="text-decoration:line-through">${naira(r.grossAmount)}</span> ` : ''}${naira(r.amount)}</dd>
+        <dt>Paid</dt><dd class="num">${naira(paid)}${paid && bal ? ` <span class="small">(${Math.round(paid / r.amount * 100)}%)</span>` : ''}${r.unverified ? ` <span class="small" style="color:var(--warn)">· ${naira(r.unverified)} transfer awaiting verification</span>` : ''}${r.writtenOff ? ` <span class="small">· ${naira(r.writtenOff)} written off</span>` : ''}</dd>
         <dt>Balance</dt><dd class="num"><b${bal ? ' style="color:var(--warn)"' : ''}>${bal ? naira(bal) : 'Fully paid'}</b></dd>
-        ${svc ? `<dt>Room service</dt><dd class="num"><b style="color:var(--warn)">${naira(svc)}</b> unpaid${svcOrders.length ? ` <span class="small">· ${svcOrders.map(o => oc(o)).join(', ')}</span>` : ''}</dd>` : ''}
+        ${svc ? `<dt>Services on bill</dt><dd class="num"><b style="color:var(--warn)">${naira(svc)}</b> unpaid${svcOrders.length ? ` <span class="small">· ${svcOrders.map(o => oc(o)).join(', ')}</span>` : ''}${r.billing === 'corporate' ? ' <span class="small">· posted to the account</span>' : ''}</dd>` : ''}
         ${r.notes ? `<dt>Notes</dt><dd>${esc(r.notes)}</dd>` : ''}
         <dt>Activity</dt><dd class="small">${[
           r.createdBy || r.createdAt ? `Booked${who(r.createdBy) ? ' by <b>' + esc(who(r.createdBy)) + '</b>' : ''}${r.createdAt ? ' · ' + when(r.createdAt) : ''}` : '',
@@ -201,32 +249,39 @@
       </dl>
       <div class="m-foot">
         ${['pending', 'confirmed'].includes(r.status) ? '<button class="btn ghost left" id="dEdit">Edit</button>' : ''}
-        ${svc ? '<button class="btn line" id="dSvc">Settle room service</button>' : ''}
+        ${F ? '<button class="btn line" id="dBill">Guest bill</button>' : svc ? '<button class="btn line" id="dSvc">Settle room service</button>' : ''}
+        ${F && idNeeded && r.customerId ? '<button class="btn line" id="dId">Verify service ID</button>' : ''}
+        ${F && role === 'Manager' && r.deadline && ['pending', 'expired'].includes(r.status) ? '<button class="btn line" id="dDl">Extend deadline</button>' : ''}
         ${r.status !== 'cancelled' && bal > 0 ? '<button class="btn line" id="dPay">Record payment</button>' : ''}
         ${acts.map(([s, l, c]) => `<button class="btn ${c}" data-st="${s}">${l}</button>`).join('')}
       </div>`, b => {
       $$('[data-st]', b).forEach(x => x.addEventListener('click', () => {
-        if (x.dataset.st === 'checked-out' && (bal || svc) && !confirm(`${r.guest} still owes ${naira(bal + svc)}. Check out anyway?`)) return;
+        if (x.dataset.st === 'checked-out' && (bal || svc) && !confirm(`${r.guest} still owes ${naira(bal + svc)}${r.billing === 'corporate' ? ', which stays on the corporate account' : ''}. Check out anyway?`)) return;
+        if (x.dataset.st === 'checked-in' && idNeeded && F) { toast(`Verify the guest's ${r.category.toLowerCase()} service ID first`, true); return F.verifyId(r.customerId, r.category, () => resDetail(r.id)); }
         closeModal(); setResStatus(r.id, x.dataset.st);
       }));
       $('dSvc') && $('dSvc').addEventListener('click', () => settleForm(r));
+      $('dBill') && $('dBill').addEventListener('click', () => F.folio(r.id));
+      $('dId') && $('dId').addEventListener('click', () => F.verifyId(r.customerId, r.category, () => resDetail(r.id)));
+      $('dDl') && $('dDl').addEventListener('click', () => F.extendDeadline(r));
       $('dEdit') && $('dEdit').addEventListener('click', () => resForm(r));
       $('dPay') && $('dPay').addEventListener('click', () => payForm({ guest: r.guest, reservationId: r.id, dept: 'Accommodation', amount: bal }));
     });
   }
 
   function roomDetail(no) {
-    const room = roomByNo(no), occ = occupantOf(no);
+    const room = roomByNo(no), occ = room.status === 'occupied' ? occupantOf(no) || {} : null;
+    const canRoom = role === 'Front desk' ? ['dirty', 'maintenance'] : ['Housekeeping', 'Manager'].includes(role) ? ['dirty', 'cleaning', 'inspection', 'available', 'maintenance'] : [];
     openModal(`Room ${room.no}`, `
       <dl class="dl">
         <dt>Type</dt><dd>${esc(room.type)} · ${naira(rateOf(room.type))}/night</dd>
         <dt>Status</dt><dd>${pill(room.status, STATUS_ROOM)}</dd>
-        ${occ ? `<dt>Guest</dt><dd>${esc(occ.guest)} · until ${fmtD(occ.checkOut)}</dd>` : ''}
+        ${occ && occ.guest ? `<dt>Guest</dt><dd>${esc(occ.guest)} · until ${fmtD(occ.checkOut)}</dd>` : ''}
       </dl>
-      <p class="small" style="margin:20px 0 10px">Set room status</p>
-      <div class="opts">${Object.entries(STATUS_ROOM).filter(([k]) => k !== 'occupied' || occ).map(([k, l]) =>
-        `<button data-rs="${k}" ${k === room.status ? 'disabled' : ''}>${l}</button>`).join('')}</div>
-      ${occ ? `<div class="m-foot"><button class="btn line" id="rOpen">Open reservation</button><button class="btn primary" id="rOut">Check out guest</button></div>`
+      ${occ ? '<p class="small" style="margin-top:16px">A room is freed by checking the guest out. It then goes to housekeeping as dirty.</p>' : canRoom.length ? `<p class="small" style="margin:20px 0 10px">${role === 'Front desk' ? 'Report a problem' : 'Set room status'}</p>
+      <div class="opts">${canRoom.map(k => `<button data-rs="${k}" ${k === room.status ? 'disabled' : ''}>${STATUS_ROOM[k]}</button>`).join('')}</div>
+      <p class="hint" style="margin-top:10px">${role === 'Front desk' ? 'Housekeeping cleans, inspects and makes rooms available again.' : 'Dirty → Cleaning → Inspection → Available. Reception can only let rooms marked Available.'}</p>` : ''}
+      ${occ && occ.id && ['Front desk', 'Manager'].includes(role) ? `<div class="m-foot"><button class="btn line" id="rOpen">Open reservation</button><button class="btn primary" id="rOut">Check out guest</button></div>`
         : role === 'Manager' && DB.deleteRoom ? `<div class="m-foot"><button class="btn ghost left" id="rDel">Delete room</button></div>` : ''}`, b => {
       $('rDel') && $('rDel').addEventListener('click', () => {
         if (!confirm(`Delete room ${room.no}? Only rooms that were never booked can be deleted.`)) return;
@@ -234,7 +289,6 @@
         act(async () => { await DB.deleteRoom(room.no); S.rooms = S.rooms.filter(x => x.no !== room.no); }, `Room ${room.no} deleted`);
       });
       $$('[data-rs]', b).forEach(x => x.addEventListener('click', async () => {
-        if (occ && x.dataset.rs !== 'occupied') return toast('Check the guest out first', true);
         closeModal();
         await act(async () => { room.status = x.dataset.rs; await DB.saveRoom(room); }, `Room ${room.no} marked ${STATUS_ROOM[x.dataset.rs].toLowerCase()}`);
       }));
@@ -284,8 +338,9 @@
     room: { label: 'Room service', sub: 'A guest in an occupied room', icon: 'i-bed', outlet: 'Restaurant', title: 'New room-service order', field: 'Room' },
     bar: { label: 'Bar', sub: 'A guest at the bar', icon: 'i-glass', outlet: 'Bar', title: 'New bar order', field: 'Where' },
     club: { label: 'Nightclub', sub: 'A guest in the nightclub', icon: 'i-music', outlet: 'Bar', title: 'New nightclub order', field: 'Where' },
+    laundry: { label: 'Laundry', sub: 'Laundry for a guest room', icon: 'i-list', outlet: 'Laundry', title: 'New laundry order', field: 'Room' },
   };
-  const placesFor = () => ({ 'Front desk': ['room'], Restaurant: ['table', 'room'], Bar: ['bar', 'club'] })[role] || ['table', 'room', 'bar', 'club'];
+  const placesFor = () => ({ 'Front desk': ['room'], Restaurant: ['table', 'room'], Bar: ['bar', 'club'], Housekeeping: ['laundry'] })[role] || ['table', 'room', 'bar', 'club', 'laundry'];
   function orderForm() {
     const list = placesFor();
     if (list.length === 1) return orderFormFor(list[0]);
@@ -296,10 +351,12 @@
   }
   function orderFormFor(place) {
     const qty = {}, pl = PLACES[place], outlet = pl.outlet;
-    const where = { table: Array.from({ length: 8 }, (_, i) => 'Table ' + (i + 1)), bar: ['Bar'], club: ['Nightclub'],
-      room: S.rooms.filter(r => r.status === 'occupied').map(r => 'Room ' + r.no + (occupantOf(r.no) ? ' · ' + occupantOf(r.no).guest : '')) }[place];
+    const where = { table: [...Array.from({ length: 8 }, (_, i) => 'Table ' + (i + 1)), 'Takeaway'], bar: ['Bar'], club: ['Nightclub'],
+      room: S.rooms.filter(r => r.status === 'occupied').map(r => 'Room ' + r.no + (occupantOf(r.no) ? ' · ' + occupantOf(r.no).guest : '')) }[place]
+      || S.rooms.filter(r => r.status === 'occupied').map(r => 'Room ' + r.no + (occupantOf(r.no) ? ' · ' + occupantOf(r.no).guest : ''));
+    const scPct = place === 'room' ? (POL().roomServicePct || 0) : place === 'table' ? (POL().diningServicePct || 0) : 0;
     const menu = S.menu.filter(m => m.available && m.outlet === outlet);
-    if (!where.length) return toast('No rooms are occupied, so there is nobody to take a room-service order for', true);
+    if (!where.length) return toast(`No rooms are occupied, so there is nobody to take a ${place === 'laundry' ? 'laundry' : 'room-service'} order for`, true);
     openModal(pl.title, `
       <form class="form" id="fOrd" novalidate>
         ${where.length > 1 ? `<div class="full"><label for="oW">${pl.field}</label><select id="oW">${opt(where, where[0])}</select>
@@ -307,22 +364,24 @@
           : `<input type="hidden" id="oW" value="${esc(where[0])}"><div class="full"><p class="hint">Sold-out items are hidden.</p></div>`}
         <div class="full"><label>Items</label>
           <div class="menu-list">${menu.map(m => `<div class="mi"><div>${esc(m.name)}<small>${esc(m.cat)} · ${naira(m.price)}</small></div>
-            <div class="step"><button type="button" data-d="-1" data-i="${m.id}" aria-label="Remove one ${esc(m.name)}">−</button><span id="q${m.id}">0</span><button type="button" data-d="1" data-i="${m.id}" aria-label="Add one ${esc(m.name)}">+</button></div></div>`).join('') || `<p class="empty">Nothing is available on the ${outlet === 'Bar' ? 'bar' : 'restaurant'} menu. A manager adds items under Prices → Menus.</p>`}</div>
+            <div class="step"><button type="button" data-d="-1" data-i="${m.id}" aria-label="Remove one ${esc(m.name)}">−</button><span id="q${m.id}">0</span><button type="button" data-d="1" data-i="${m.id}" aria-label="Add one ${esc(m.name)}">+</button></div></div>`).join('') || `<p class="empty">Nothing is available on the ${outlet === 'Bar' ? 'bar' : outlet === 'Laundry' ? 'laundry price list' : 'restaurant'} menu. A manager adds items under Prices → Menus.</p>`}</div>
+          ${scPct ? `<div class="total" style="border:0;padding-bottom:0"><span class="muted">Room-service charge (${scPct}%)</span><b id="oSc">₦0</b></div>` : ''}
           <div class="total"><span class="muted">Order total</span><b id="oTot">₦0</b></div><p class="err" id="oErr"></p></div>
-        <div class="full m-foot"><button type="button" class="btn ghost" data-close>Cancel</button><button class="btn primary">${outlet === 'Bar' ? 'Save order' : 'Send to kitchen'}</button></div>
+        <div class="full m-foot"><button type="button" class="btn ghost" data-close>Cancel</button><button class="btn primary">${outlet === 'Restaurant' ? 'Send to kitchen' : 'Save order'}</button></div>
       </form>`, b => {
-      const total = () => sum(menu, m => (qty[m.id] || 0) * m.price);
+      const sub = () => sum(menu, m => (qty[m.id] || 0) * m.price), sc = () => Math.round(sub() * scPct) / 100;
       $$('[data-d]', b).forEach(x => x.addEventListener('click', () => {
-        const i = +x.dataset.i; qty[i] = Math.max(0, (qty[i] || 0) + +x.dataset.d); $('q' + i).textContent = qty[i]; $('oTot').textContent = naira(total());
+        const i = +x.dataset.i; qty[i] = Math.max(0, (qty[i] || 0) + +x.dataset.d); $('q' + i).textContent = qty[i];
+        if ($('oSc')) $('oSc').textContent = naira(sc()); $('oTot').textContent = naira(sub() + sc());
       }));
       $('fOrd').addEventListener('submit', async e => {
         e.preventDefault();
-        const items = menu.filter(m => qty[m.id]).map(m => ({ name: m.name, qty: qty[m.id], price: m.price }));
+        const items = menu.filter(m => qty[m.id]).map(m => ({ id: m.id, name: m.name, qty: qty[m.id], price: m.price }));
         if (!items.length) return ($('oErr').textContent = 'Add at least one item.');
         closeModal();
         let o;
         await act(async () => { o = await DB.saveOrder({ where: $('oW').value.split(' · ')[0], outlet, items, status: 'new', time: timeNow(), date: TODAY }); S.orders.unshift(o); },
-          () => `Order ${oc(o)} sent to the ${outlet === 'Bar' ? 'bar' : 'kitchen'}`);
+          () => outlet === 'Restaurant' ? `Order ${oc(o)} sent to the kitchen` : `Order ${oc(o)} saved`);
       });
     });
   }
@@ -331,22 +390,65 @@
     const o = S.orders.find(x => x.id === +id); if (!o) return;
     const next = { new: 'preparing', preparing: 'served', served: 'paid' }[o.status];
     if (next !== 'paid') return act(async () => { Object.assign(o, await DB.saveOrder({ ...o, status: next })); }, `${oc(o)} ${STATUS_ORD[next].toLowerCase()}`);
-    const guest = o.where.startsWith('Room ') && occupantOf(o.where.slice(5));
-    openModal(`Take payment · ${oc(o)}`, `<p class="muted">${esc(o.where)} · <b class="num">${naira(orderTotal(o))}</b></p>
-      ${role === 'Front desk' ? '<p class="small" style="margin-top:14px">The restaurant takes direct payments. You can add this order to the guest\'s room bill.</p>' : `<p class="small" style="margin:18px 0 10px">Payment method</p><div class="opts">${METHODS.map(m => `<button data-m="${m}">${m}</button>`).join('')}</div>`}
-      ${guest ? `<p class="small" style="margin:18px 0 10px">Or let ${esc(guest.guest)} pay at check-out</p><div class="opts"><button id="oBill">Add to room bill</button></div>` : ''}`, b => {
+    if (role === 'Kitchen') return;
+    billForm(o);
+  }
+  /* the bill: pay now, or post to an in-house guest's bill (their corporate account if the stay is corporate-billed) */
+  function billForm(o) {
+    const roomNo = /^Room /.test(o.where) ? o.where.slice(5).split(' ')[0] : null, guest = roomNo && occupantOf(roomNo);
+    const occupied = S.rooms.filter(r => r.status === 'occupied');
+    const canPay = role !== 'Front desk', canPost = role !== 'Accounts' && (roomNo || occupied.length);
+    const sc = o.serviceCharge || 0, isRoom = /^Room /.test(o.where);
+    const corps = (S.corporates || []).filter(c => c.active && c.postingApproved), canCorp = DB.postOrder && role !== 'Accounts' && !roomNo && corps.length;
+    openModal(`Bill · ${oc(o)}`, `<p class="muted">${esc(o.where)} · ${o.items.map(x => `${x.qty}× ${esc(x.name)}`).join(', ')}</p>
+      <dl class="dl" style="margin-top:12px">${sc ? `<dt>Food &amp; drinks</dt><dd class="num">${naira(orderTotal(o) - sc)}</dd><dt>${isRoom ? 'Room-service charge' : 'Service charge'}</dt><dd class="num">${naira(sc)}</dd>` : ''}
+        <dt>Total</dt><dd class="num"><b>${naira(orderTotal(o))}</b></dd></dl>
+      ${canPay ? `<p class="small" style="margin:18px 0 10px">Paid now by</p><div class="opts">${METHODS.map(m => `<button data-m="${m}">${m}</button>`).join('')}</div>` : ''}
+      ${canPost ? `<p class="small" style="margin:18px 0 10px">Or charge to a guest's room bill</p>
+        ${roomNo ? `<div class="opts"><button id="oBill">Add to room ${esc(roomNo)} bill${guest ? ` · ${esc(guest.guest)}` : ''}</button></div>`
+          : `<div class="opts" style="align-items:center"><select id="oRoom" class="inp" style="width:auto">${occupied.map(r => `<option value="${r.no}">Room ${r.no}${occupantOf(r.no) ? ' · ' + esc(occupantOf(r.no).guest) : ''}</option>`).join('')}</select><button id="oBill">Charge to this room</button></div>`}
+        <p class="hint" style="margin-top:8px">Only checked-in guests can be charged. If their stay is billed to a corporate account, the charge goes on the account.</p>` : ''}
+      ${canCorp ? `<p class="small" style="margin:18px 0 10px">Or charge to an approved corporate account (guest not staying)</p>
+        <div class="form" style="margin:0"><div><label for="oCo">Account</label><select id="oCo">${corps.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select></div>
+        <div><label for="oCg">Guest's name and rank</label><input id="oCg" placeholder="e.g. Sqn Ldr A. Bello"></div>
+        <div class="full"><p class="err" id="oCe"></p><button class="btn line" id="oCorp" type="button">Charge to account</button></div></div>` : ''}
+      <div class="m-foot"><button class="btn ghost left" id="oVoid">Void order</button><button class="btn ghost" data-close>Close</button></div>`, b => {
       $('oBill') && $('oBill').addEventListener('click', async () => {
         closeModal();
-        await act(async () => { const d = await DB.chargeOrder(o.id); Object.assign(o, d.order); const rr = resById(d.reservation.id); rr ? Object.assign(rr, named(d.reservation)) : S.reservations.unshift(named(d.reservation)); },
-          `${naira(orderTotal(o))} added to ${guest.guest}'s room bill`);
+        await act(async () => {
+          const d = await (DB.postOrder ? DB.postOrder({ id: o.id, roomNo: roomNo || $('oRoom').value }) : DB.chargeOrder(o.id));
+          Object.assign(o, d.order); const rr = resById(d.reservation.id); rr ? Object.assign(rr, named(d.reservation)) : (S.reservations.length || ['Front desk', 'Manager'].includes(role)) && S.reservations.unshift(named(d.reservation));
+        }, `${naira(orderTotal(o))} added to ${guest ? guest.guest + "'s" : 'the guest\'s'} bill`);
       });
+      $('oCorp') && $('oCorp').addEventListener('click', async () => {
+        const g = $('oCg').value.trim(), co = corps.find(c => c.id === +$('oCo').value);
+        if (!g) return ($('oCe').textContent = "Type the name of the person who used the service.");
+        closeModal();
+        await act(async () => { const d = await DB.postOrder({ id: o.id, corporateId: co.id, guest: g }); Object.assign(o, d.order); }, `${naira(orderTotal(o))} charged to ${co.name}`);
+      });
+      $('oVoid').addEventListener('click', () => voidForm(o));
       $$('[data-m]', b).forEach(x => x.addEventListener('click', async () => {
         closeModal();
         await act(async () => {
+          if (DB.payOrder) { const d = await DB.payOrder(o.id, x.dataset.m); Object.assign(o, d.order); S.payments.unshift(d.payment); return; }
           Object.assign(o, await DB.saveOrder({ ...o, status: 'paid' }));
           S.payments.unshift(await DB.addPayment({ date: TODAY, guest: o.where, dept: o.outlet === 'Bar' ? 'Bar' : 'Restaurant', method: x.dataset.m, amount: orderTotal(o), orderId: o.id }));
         }, `${naira(orderTotal(o))} received by ${x.dataset.m}`);
       }));
+    });
+  }
+  function voidForm(o) {
+    if (!DB.voidOrder) return toast('Voiding needs the live system', true);
+    if (role !== 'Manager' && o.status !== 'new') return toast('Once an order has been started, only a manager can void it', true);
+    openModal(`Void ${oc(o)}?`, `<form class="form" id="fVoid" novalidate><div class="full"><p class="muted">${esc(o.where)} · ${naira(orderTotal(o))}. The order is cancelled and kept in the records with your name and reason.</p></div>
+      <div class="full"><label for="vR">Reason</label><input id="vR" placeholder="e.g. guest changed their mind, entered twice"><p class="err" id="vErr"></p></div>
+      <div class="full m-foot"><button type="button" class="btn ghost" data-close>Keep order</button><button class="btn danger">Void order</button></div></form>`, () => {
+      $('fVoid').addEventListener('submit', async e => {
+        e.preventDefault(); const reason = $('vR').value.trim();
+        if (!reason) return ($('vErr').textContent = 'Give a reason.');
+        closeModal();
+        await act(async () => { Object.assign(o, await DB.voidOrder(o.id, reason)); }, `${oc(o)} voided`);
+      });
     });
   }
 
@@ -363,6 +465,7 @@
         <div class="full"><label for="pG">Paid by</label><input id="pG" value="${esc(pre.guest || '')}" placeholder="Guest or company name"></div>
         <div><label for="pD">Department</label><select id="pD"${pre.conferenceId ? ' disabled' : ''}>${opt(RC().depts, RC().depts.includes(pre.dept) ? pre.dept : RC().depts[0])}</select></div>
         <div><label for="pM">Method</label><select id="pM">${opt(['Transfer', 'POS', 'Cash'], 'Transfer')}</select></div>
+        ${LIVE && !['Manager', 'Accounts'].includes(role) ? '<div class="full"><p class="hint">Transfers count once Accounts confirms the money has arrived. Cash and POS count straight away.</p></div>' : ''}
         <div><label for="pA">Amount (₦)</label><input id="pA" type="number" min="1" step="100" value="${pre.amount > 0 ? Math.round(pre.amount) : ''}" inputmode="numeric"></div>
         <div><label for="pDt">Date paid</label><input id="pDt" type="date" value="${TODAY}" max="${TODAY}"></div>
         <div class="full"><p class="err" id="pErr"></p></div>
@@ -378,7 +481,7 @@
         await act(async () => {
           const pay = await DB.addPayment({ date: $('pDt').value || TODAY, guest: payer, dept: $('pD').value, method: $('pM').value, amount: amt, reservationId: +$('pR').value || null, conferenceId: pre.conferenceId || null });
           S.payments.unshift(pay);
-          const rr = resById(pay.reservationId); if (rr && !pay.orderId) rr.paid = (rr.paid || 0) + pay.amount;
+          const rr = resById(pay.reservationId); if (rr && !pay.orderId) { rr.paid = (rr.paid || 0) + pay.amount; if (pay.verified === false) rr.unverified = (rr.unverified || 0) + pay.amount; }
           const kk = (S.conferences || []).find(x => x.id === pay.conferenceId); if (kk) kk.paid = (kk.paid || 0) + pay.amount;
         }, `${naira(amt)} recorded`);
       });
@@ -403,8 +506,8 @@
       <tbody>${list.map(resRow).join('')}</tbody></table></div>` : '<p class="empty">No reservations match.</p>';
   const roomStack = () => {
     const c = k => S.rooms.filter(r => r.status === k).length, n = S.rooms.length || 1;
-    return `<div class="stack">${['occupied', 'available', 'cleaning', 'maintenance'].map(k => `<i class="c-${k}" style="width:${c(k) / n * 100}%"></i>`).join('')}</div>
-      <div class="legend">${['occupied', 'available', 'cleaning', 'maintenance'].map(k => `<span><i class="c-${k}"></i>${STATUS_ROOM[k]} <b class="num">${c(k)}</b></span>`).join('')}</div>`;
+    return `<div class="stack">${ROOM_KEYS.map(k => `<i class="c-${k}" style="width:${c(k) / n * 100}%"></i>`).join('')}</div>
+      <div class="legend">${ROOM_KEYS.filter(k => c(k) || ['occupied', 'available'].includes(k)).map(k => `<span><i class="c-${k}"></i>${STATUS_ROOM[k]} <b class="num">${c(k)}</b></span>`).join('')}</div>`;
   };
   const greetHead = (sub, acts = '') => {
     const hr = new Date().getHours(), greet = hr < 12 ? 'Good morning' : hr < 17 ? 'Good afternoon' : 'Good evening';
@@ -445,7 +548,7 @@
       ${kpi('Rooms occupied', 'i-bed', `${occ}<span class="small"> / ${n}</span>`, `<b>${Math.round(occ / (n || 1) * 100)}%</b> occupancy · ${ready} ready`)}
       ${kpi('Arrivals today', 'i-in', arrivals.length, arrivals.length ? `${arrivals.filter(a => a.status === 'pending').length} still unconfirmed` : 'All arrivals handled')}
       ${kpi('Departures due', 'i-out', departures.length, departures.length ? 'Guests to check out' : 'No check-outs left')}
-      ${kpi('Pending requests', 'i-cal', pending.length, 'Awaiting confirmation')}
+      ${kpi('Awaiting payment', 'i-cal', pending.length, pending.filter(r => r.deadline).length ? `Next deadline ${when(pending.filter(r => r.deadline).sort((a, b) => a.deadline.localeCompare(b.deadline))[0].deadline)}` : 'Pending bookings')}
     </div>
     <div class="grid g-main" style="margin-top:16px">
       <div class="card"><div class="ch"><div><h3>Arrivals, requests &amp; departures</h3><p>What the desk needs to handle next</p></div><a class="btn ghost sm" href="#reservations">View all →</a></div>${resTable(next)}</div>
@@ -473,8 +576,9 @@
     const change = yday ? Math.round((today - yday) / yday * 100) : 0;
     const hotel = sum(S.payments.filter(p => days.includes(p.date) && HOTEL_DEPTS.includes(p.dept)));
     const rest = sum(S.payments.filter(p => days.includes(p.date) && ['Restaurant', 'Bar'].includes(p.dept)));
-    const paidFor = id => sum(S.payments.filter(p => p.reservationId === id));
-    const owing = inHouse.map(r => [r, r.amount - paidFor(r.id)]).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]);
+    const owing = inHouse.filter(r => r.billing !== 'corporate').map(r => [r, balance(r) + (r.roomService || 0)]).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]);
+    const phone = S.reservations.filter(r => r.status === 'pending' && r.deadline), soon = phone.filter(r => new Date(r.deadline.replace(' ', 'T')) - new Date() < 2 * 3600e3);
+    const toClean = S.rooms.filter(r => ['dirty', 'cleaning', 'inspection'].includes(r.status));
     const pending = S.reservations.filter(r => r.status === 'pending');
     const maint = S.rooms.filter(r => r.status === 'maintenance');
     const waiting = S.orders.filter(o => o.status === 'new');
@@ -482,7 +586,10 @@
     const pl = (k, w) => `${k} ${w}${k === 1 ? '' : 's'}`;
     const items = [];
     if (unpublished.length) items.push(['i-tag', `${pl(unpublished.length, 'room rate')} not shown on the website`, unpublished.map(t => t.name).join(', '), '#prices']);
-    if (pending.length) items.push(['i-cal', `${pl(pending.length, 'booking request')} awaiting confirmation`, 'Reservations', '#reservations']);
+    if (soon.length) items.push(['i-alert', `${pl(soon.length, 'phone booking')} must be paid by ${when(soon[0].deadline).split(' ').pop()}`, soon.map(r => r.guest).join(', '), '#reservations']);
+    if (pending.length) items.push(['i-cal', `${pl(pending.length, 'booking')} awaiting confirmation or payment`, phone.length ? `${phone.length} unpaid phone booking${phone.length === 1 ? '' : 's'}` : 'Reservations', '#reservations']);
+    if (toClean.length) items.push(['i-bed', `${pl(toClean.length, 'room')} not ready to let`, toClean.map(r => `${r.no} ${STATUS_ROOM[r.status].toLowerCase()}`).join(', '), '#rooms']);
+    if (EXT && DB.call) items.push(['i-check', 'Approvals, receivables and requisitions', 'Corporate posting, refunds, prices, purchases', '#approvals']);
     if (owing.length) items.push(['i-naira', `${naira(sum(owing, x => x[1]))} unpaid by ${pl(owing.length, 'in-house guest')}`, `Largest balance: ${esc(owing[0][0].guest)}`, '#reservations']);
     if (maint.length) items.push(['i-alert', `${maint.map(r => 'Room ' + r.no).join(', ')} out of service`, 'Maintenance', '#rooms']);
     if (waiting.length) items.push(['i-dish', `${pl(waiting.length, 'restaurant order')} not started`, 'Kitchen', '#restaurant']);
@@ -501,12 +608,59 @@
     </div>
     <div class="grid g2" style="margin-top:16px">
       <div class="card"><div class="ch"><div><h3>Revenue by department</h3><p>Last 7 days</p></div></div>
-        ${hbars(['Accommodation', 'Restaurant', 'Bar', 'Conference', 'Other'].map(d => [d, sum(S.payments.filter(p => days.includes(p.date) && p.dept === d))]).filter(x => x[1]), naira)}</div>
+        ${hbars(['Accommodation', 'Restaurant', 'Bar', 'Laundry', 'Conference', 'Other'].map(d => [d, sum(S.payments.filter(p => days.includes(p.date) && p.dept === d))]).filter(x => x[1]), naira)}</div>
       <div class="card"><div class="ch"><div><h3>Occupancy by room type</h3><p>${occRooms} occupied · ${S.rooms.filter(r => r.status === 'available').length} available</p></div><a class="btn ghost sm" href="#rooms">Room board</a></div>
         ${hbars(S.types.map(t => { const all = S.rooms.filter(r => r.typeId === t.id); return [t.name, all.length ? Math.round(all.filter(r => r.status === 'occupied').length / all.length * 100) : 0]; }), v => v + '%')}</div>
     </div>
+    ${glance()}
+    <div id="mgrMore"></div>
     ${staffActivity()}`;
   }
+
+  /** the manager's one-screen view of every department: rooms, front desk, outlets and the banquet hall */
+  function glance() {
+    const cnt = st => S.rooms.filter(r => r.status === st).length;
+    const ins = S.reservations.filter(r => r.checkIn === TODAY && ['pending', 'confirmed', 'checked-in'].includes(r.status));
+    const outs = S.reservations.filter(r => r.checkOut === TODAY && ['checked-in', 'checked-out'].includes(r.status));
+    const paidToday = S.orders.filter(o => o.date ? o.date === TODAY : true).filter(o => ['paid', 'charged'].includes(o.status));
+    const outlet = f => sum(paidToday.filter(f), o => orderTotal(o));
+    const hall = (S.conferences || []).filter(k => k.date >= TODAY && !['cancelled'].includes(k.status));
+    const quotes = hall.filter(k => k.priceStatus === 'quote'), deposits = sum(hall, k => k.paid || 0);
+    const line = (k, v) => `<div class="gl-l"><span>${k}</span><b>${v}</b></div>`;
+    return `<div class="grid g4 glance" style="margin-top:16px">
+      <div class="card"><div class="ch"><div><h3>Rooms</h3><p>${S.rooms.length} in total</p></div><a class="btn ghost sm" href="#rooms">Board</a></div>
+        ${line('Occupied', cnt('occupied'))}${line('Available', cnt('available'))}${line('Dirty', cnt('dirty'))}${line('Cleaning', cnt('cleaning'))}${line('Inspection', cnt('inspection'))}${line('Maintenance', cnt('maintenance'))}</div>
+      <div class="card"><div class="ch"><div><h3>Front desk today</h3><p>${fmtD(TODAY)}</p></div><a class="btn ghost sm" href="#reservations">Bookings</a></div>
+        ${line('Check-ins due', ins.length)}${line('Checked in', ins.filter(r => r.status === 'checked-in').length)}${line('Check-outs due', outs.length)}${line('Checked out', outs.filter(r => r.status === 'checked-out').length)}
+        ${line('Phone bookings unpaid', S.reservations.filter(r => r.status === 'pending' && r.deadline).length)}</div>
+      <div class="card"><div class="ch"><div><h3>Outlets today</h3><p>Orders paid or charged</p></div><a class="btn ghost sm" href="#restaurant">Orders</a></div>
+        ${line('Restaurant', naira(outlet(o => o.outlet === 'Restaurant' && !/^Room /.test(o.where))))}${line('Room service', naira(outlet(o => o.outlet === 'Restaurant' && /^Room /.test(o.where))))}
+        ${line('Bar', naira(outlet(o => o.outlet === 'Bar' && o.where !== 'Nightclub')))}${line('Nightclub', naira(outlet(o => o.where === 'Nightclub')))}${line('Laundry', naira(outlet(o => o.outlet === 'Laundry')))}</div>
+      <div class="card"><div class="ch"><div><h3>Banquet hall</h3><p>Upcoming events</p></div><a class="btn ghost sm" href="#conference">Hall</a></div>
+        ${line('Bookings ahead', hall.length)}${line('Quotes awaiting approval', quotes.length)}${line('Deposits received', naira(deposits))}${line('Balance to collect', naira(sum(hall, k => Math.max(0, k.amount - (k.paid || 0)))))}</div>
+    </div>`;
+  }
+  /* live only: money and purchasing figures that come from the finance service */
+  AFTER.overview = async () => {
+    const box = $('mgrMore'); if (!box || role !== 'Manager' || !DB.call) return;
+    let f; try { f = await DB.call('finance'); } catch (_) { return; }
+    if (!$('mgrMore')) return;
+    const rec = sum(f.corporates, c => c.balance ? c.balance.owed : 0), over = sum(f.corporates, c => c.balance ? c.balance.overdue : 0);
+    const line = (k, v, bad) => `<div class="gl-l"><span>${k}</span><b${bad ? ' style="color:var(--bad)"' : ''}>${v}</b></div>`;
+    const reqs = f.requisitions, off = f.shifts.filter(s => s.difference !== null && Math.abs(s.difference) >= 1);
+    $('mgrMore').innerHTML = `<div class="grid g4 glance" style="margin-top:16px">
+      <div class="card"><div class="ch"><div><h3>Receivables</h3><p>Money owed to the club</p></div><a class="btn ghost sm" href="#finance">Finance</a></div>
+        ${line('Corporate accounts', naira(rec))}${line('Overdue', naira(over), over > 0)}${line('Guest balances', naira(sum(f.guestBalances, g => g.owed)))}${line('Transfers to verify', f.unverified.length, f.unverified.length > 0)}</div>
+      <div class="card"><div class="ch"><div><h3>Requisitions</h3><p>Kitchen and bar</p></div><a class="btn ghost sm" href="#requisitions">Open</a></div>
+        ${line('Waiting for review', reqs.filter(q => q.status === 'pending').length)}${line('Waiting for your approval', reqs.filter(q => q.status === 'reviewed').length, reqs.some(q => q.status === 'reviewed'))}
+        ${line('Approved, not bought', reqs.filter(q => q.status === 'approved').length)}${line('Bought, not received', reqs.filter(q => q.status === 'purchased').length)}</div>
+      <div class="card"><div class="ch"><div><h3>Expenses</h3><p>Recorded by Accounts</p></div><a class="btn ghost sm" href="#finance">Finance</a></div>
+        ${line('Today', naira(f.expenses.today))}${line('Last 7 days', naira(f.expenses.week))}${line('Last 30 days', naira(f.expenses.month))}${line('Refunds today', naira(f.refundsToday))}</div>
+      <div class="card"><div class="ch"><div><h3>Cashier shifts</h3><p>Last 7 days</p></div><a class="btn ghost sm" href="#finance">Shifts</a></div>
+        ${line('Open now', f.shifts.filter(s => !s.closedAt).length)}${line('Closed', f.shifts.filter(s => s.closedAt).length)}${line('Not balanced', off.length, off.length > 0)}
+        ${line('Approvals waiting', f.adjustments.length + f.quotes.length + f.corporatesToApprove.length, f.adjustments.length + f.quotes.length + f.corporatesToApprove.length > 0)}</div>
+    </div>`;
+  };
 
   /** who did what today: bookings made, check-ins, check-outs and money taken, per staff member */
   function staffActivity() {
@@ -534,7 +688,7 @@
     const atTable = t => S.orders.find(o => o.where === t && !['paid', 'charged'].includes(o.status));
     const roomSvc = S.orders.filter(o => o.where.startsWith('Room') && !['paid', 'charged'].includes(o.status));
     return greetHead("Here's the kitchen and dining room right now.",
-      `<button class="btn primary" data-do="newOrd"><svg class="i"><use href="#i-plus"/></svg>New order</button>`) + `
+      role === 'Kitchen' ? '' : `<button class="btn primary" data-do="newOrd"><svg class="i"><use href="#i-plus"/></svg>New order</button>`) + `
     <div class="grid g4">
       ${kpi('In the kitchen', 'i-dish', open.length, `${open.filter(o => o.status === 'new').length} not started`)}
       ${kpi('Awaiting payment', 'i-naira', awaiting.length, 'Served, bill not settled')}
@@ -578,15 +732,15 @@
   let roomFilter = 'all';
   V.rooms = () => {
     const c = k => S.rooms.filter(r => k === 'all' || r.status === k).length;
-    return head('Housekeeping', 'Rooms', 'Live room board. Tap a room to change its status.',
+    return head('Housekeeping', 'Rooms', role === 'Front desk' ? 'Live room board. Only rooms housekeeping has marked Available can be let. Tap a room to report a problem.' : 'Live room board. Tap a room to move it from dirty to cleaning, inspection and available.',
       role === 'Manager' && DB.addRoom ? `<button class="btn primary" data-do="newRoom"><svg class="i"><use href="#i-plus"/></svg>Add room</button>` : '') + `
-    <div class="card"><div class="ch"><div><h3>${c('occupied')} of ${S.rooms.length} rooms occupied</h3><p>${c('available')} available · ${c('cleaning')} cleaning · ${c('maintenance')} out of service</p></div></div>${roomStack()}</div>
-    <div class="toolbar" style="margin-top:20px"><div class="chips">${['all', 'available', 'occupied', 'cleaning', 'maintenance'].map(k =>
+    <div class="card"><div class="ch"><div><h3>${c('occupied')} of ${S.rooms.length} rooms occupied</h3><p>${c('available')} available · ${c('dirty')} dirty · ${c('cleaning')} cleaning · ${c('inspection')} awaiting inspection · ${c('maintenance')} out of service</p></div></div>${roomStack()}</div>
+    <div class="toolbar" style="margin-top:20px"><div class="chips">${['all', ...ROOM_KEYS].map(k =>
       `<button class="chip${roomFilter === k ? ' on' : ''}" data-rmf="${k}">${k === 'all' ? 'All rooms' : STATUS_ROOM[k]}<span>${c(k)}</span></button>`).join('')}</div></div>
     ${S.types.map(t => {
       const rs = S.rooms.filter(r => r.typeId === t.id && (roomFilter === 'all' || r.status === roomFilter));
       if (!rs.length) return '';
-      return `<div class="floor"><h4>Floor ${t.floor} · ${esc(t.name)} · ${naira(t.rate)}/night</h4><div class="tiles">${rs.map(r => {
+      return `<div class="floor"><h4>Floor ${t.floor} · ${esc(t.name)}${role === 'Housekeeping' ? '' : ` · ${naira(t.rate)}/night`}</h4><div class="tiles">${rs.map(r => {
         const o = occupantOf(r.no);
         return `<button class="tile t-${r.status}" data-room="${r.no}"><b>${r.no}</b><small>${STATUS_ROOM[r.status]}</small><div class="g">${o ? esc(o.guest) : '&nbsp;'}</div></button>`;
       }).join('')}</div></div>`;
@@ -602,25 +756,28 @@
     const paidToday = settled.filter(o => o.status === 'paid'), onBill = settled.filter(o => o.status === 'charged');
     const now = new Date(), mins = o => o.date === TODAY ? Math.max(0, Math.round((now - new Date(`${o.date}T${o.time}`)) / 60000)) : null;
     const ago = m => m === null ? '' : m < 1 ? 'just now' : m < 60 ? `${m} min ago` : `${Math.floor(m / 60)} h ${m % 60} min ago`;
-    const kind = w => /^Room /.test(w) ? 'Room' : /^Table /.test(w) ? 'Table' : 'Bar';
+    const kind = (w, o) => o && o.outlet === 'Laundry' ? 'Laundry' : /^Room /.test(w) ? 'Room' : /^Table /.test(w) ? 'Table' : 'Bar';
     const card = (o, c) => { const m = mins(o), late = c !== 'served' && m !== null && m >= 20;
       return `<article class="order${late ? ' late' : ''}">
-        <div class="oh"><span class="where"><i class="k-${kind(o.where).toLowerCase()}">${kind(o.where)}</i><b>${esc(o.where.replace(/^(Room|Table) /, ''))}</b></span><span class="ref">${oc(o)}</span></div>
+        <div class="oh"><span class="where"><i class="k-${kind(o.where, o).toLowerCase()}">${kind(o.where, o)}</i><b>${esc(o.where.replace(/^(Room|Table) /, ''))}</b></span><span class="ref">${oc(o)}</span></div>
         <p class="when">${o.time}${m !== null ? ` · <span${late ? ' class="lt"' : ''}>${ago(m)}</span>` : ` · ${fmtD(o.date)}`}</p>
         <ul>${o.items.map(x => `<li><span class="q">${x.qty}×</span>${esc(x.name)}</li>`).join('')}</ul>
-        <div class="of"><b>${naira(orderTotal(o))}</b><button class="btn ${c === 'served' ? 'primary' : 'line'} sm" data-ord="${o.id}">${next[c]}</button></div>
+        ${o.serviceCharge ? `<p class="small" style="margin:-4px 0 8px">incl. ${naira(o.serviceCharge)} room-service charge</p>` : ''}
+        <div class="of"><b>${naira(orderTotal(o))}</b>${role === 'Kitchen' && c === 'served' ? '<span class="small">Waiting for the bill</span>' : `<button class="btn ${c === 'served' ? 'primary' : 'line'} sm" data-ord="${o.id}">${next[c]}</button>`}</div>
+        ${role !== 'Kitchen' && (c === 'new' || role === 'Manager') ? `<button class="linkbtn" data-void="${o.id}">Void</button>` : ''}
       </article>`; };
-    const sub = role === 'Bar' ? 'Bar and nightclub orders, from serving to payment.' : role === 'Front desk'
+    const sub = role === 'Bar' ? 'Bar and nightclub orders, from serving to payment.' : role === 'Housekeeping' ? 'Laundry for guest rooms: received, washing, delivered, then paid or added to the guest\'s bill.'
+      : role === 'Kitchen' ? 'Start each order when you pick it up and mark it served when it leaves the kitchen.' : role === 'Front desk'
       ? 'Room-service orders for guests in their rooms. When an order is served, add it to the guest\'s room bill.'
       : 'Table and room-service orders, from kitchen to payment.';
     const stat = (label, value, note, tone = '') => `<div class="ostat${tone ? ' ' + tone : ''}"><span>${label}</span><b class="num">${value}</b><small>${note}</small></div>`;
-    return head(role === 'Front desk' ? 'Room service' : role === 'Bar' ? 'Bar & nightclub' : 'Restaurant', 'Orders', sub,
-      `<button class="btn primary" data-do="newOrd"><svg class="i"><use href="#i-plus"/></svg>New order</button>`) + `
+    return head(role === 'Front desk' ? 'Room service' : role === 'Bar' ? 'Bar & nightclub' : role === 'Housekeeping' ? 'Laundry' : 'Restaurant', 'Orders', sub,
+      role === 'Kitchen' ? '' : `<button class="btn primary" data-do="newOrd"><svg class="i"><use href="#i-plus"/></svg>New order</button>`) + `
     <div class="ostats">
       ${stat('Open', open.length, open.length ? `${open.filter(o => (mins(o) || 0) >= 20).length || 'None'} waiting over 20 min` : 'Nothing cooking', open.some(o => (mins(o) || 0) >= 20) ? 'warn' : '')}
       ${stat('Awaiting payment', naira(sum(served, orderTotal)), `${served.length} order${served.length === 1 ? '' : 's'} served`)}
       ${stat('Paid today', naira(sum(paidToday, orderTotal)), `${paidToday.length} order${paidToday.length === 1 ? '' : 's'}`, 'ok')}
-      ${stat('On room bills today', naira(sum(onBill, orderTotal)), `${onBill.length} order${onBill.length === 1 ? '' : 's'}`)}
+      ${stat('On guest bills today', naira(sum(onBill, orderTotal)), `${onBill.length} order${onBill.length === 1 ? '' : 's'}`)}
     </div>
     <div class="kanban">${lanes.map(([c, label, hint]) => {
       const list = mine.filter(o => o.status === c).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
@@ -638,7 +795,7 @@
   V.menu = () => {
     const mine = S.menu.filter(m => role === 'Manager' || m.outlet === myOutlet());
     const cats = [...new Set(mine.map(m => m.cat))], off = mine.filter(m => !m.available).length;
-    return head(role === 'Bar' ? 'Bar & nightclub' : 'Restaurant', 'Menu', `Switch a dish off when it runs out and it disappears from new orders. ${off ? `${off} item${off > 1 ? 's' : ''} sold out.` : 'Everything is available.'}${role === 'Manager' ? '' : ' Only a manager can change prices.'}`) + `
+    return head(role === 'Bar' ? 'Bar & nightclub' : role === 'Housekeeping' ? 'Laundry' : 'Restaurant', role === 'Housekeeping' ? 'Laundry prices' : 'Menu', `Switch a dish off when it runs out and it disappears from new orders. ${off ? `${off} item${off > 1 ? 's' : ''} sold out.` : 'Everything is available.'}${role === 'Manager' ? '' : ' Only a manager can change prices.'}`) + `
     <div class="split2">${cats.map(c => `<div class="card"><div class="ch"><div><h3>${esc(c)}</h3></div></div><div class="rowlist">${mine.filter(m => m.cat === c).map(m =>
       `<div class="ri${m.available ? '' : ' sold'}"><div class="grow"><b>${esc(m.name)}</b><small>${naira(m.price)}${m.available ? '' : ' · sold out'}</small></div>
         <button class="sw" role="switch" aria-checked="${m.available}" aria-label="${esc(m.name)} available" data-menu="${m.id}"></button></div>`).join('')}</div></div>`).join('') || `<div class="card"><p class="empty">No items on this menu yet. A manager adds them under Prices → Menus${role === 'Bar' ? ', choosing "Bar &amp; nightclub"' : ''}.</p></div>`}</div>`;
@@ -647,18 +804,20 @@
   V.payments = () => {
     const mine = S.payments.filter(p => RC().depts.includes(p.dept));
     const today = mine.filter(p => p.date === TODAY), m = k => sum(today.filter(p => p.method === k));
-    const scope = { 'Front desk': 'Room, conference and other front-office payments.', Restaurant: 'Restaurant and room-service payments.', Bar: 'Bar and nightclub payments.', Manager: 'Every payment recorded across the club.' }[role];
-    return head('Accounts', 'Payments', scope + (role === 'Manager' ? ' For other periods, use Reports.' : ''),
+    const scope = { 'Front desk': 'Room, banquet hall and other front-office payments.', Restaurant: 'Restaurant and room-service payments.', Bar: 'Bar and nightclub payments.',
+      Housekeeping: 'Laundry payments.', Accounts: 'Every payment recorded across the club. Verify transfers once the money is in the bank.', Manager: 'Every payment recorded across the club.' }[role];
+    return head('Accounts', 'Payments', scope + (['Manager', 'Accounts'].includes(role) ? ' For other periods, use Reports.' : ''),
       `<button class="btn primary" data-do="newPay"><svg class="i"><use href="#i-plus"/></svg>Record payment</button>`) + `
     <div class="grid g4">
       ${kpi('Today', 'i-naira', naira(sum(today)), `${today.length} payment${today.length === 1 ? '' : 's'}`, true)}
       ${['Transfer', 'POS', 'Cash'].map(k => `<div class="card kpi"><div class="top-row">${k}</div><div class="v" style="font-size:28px">${naira(m(k))}</div><div class="s">Today</div></div>`).join('')}
     </div>
     <div class="card" style="margin-top:16px"><div class="ch"><div><h3>Payment log</h3><p>Last 8 days · most recent first</p></div></div>
-      ${mine.length ? `<div class="tbl-wrap"><table><thead><tr><th>Date</th><th>Paid by</th><th>Reference</th><th>Department</th><th>Method</th><th>Taken by</th><th style="text-align:right">Amount</th></tr></thead>
+      ${mine.length ? `<div class="tbl-wrap"><table><thead><tr><th>Date</th><th>Paid by</th><th>Reference</th><th>Department</th><th>Method</th><th>Taken by</th><th style="text-align:right">Amount</th><th></th></tr></thead>
       <tbody>${[...mine].sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id).slice(0, 60).map(p => `<tr>
         <td class="num">${p.date === TODAY ? 'Today' : fmtD(p.date)}</td><td>${esc(p.guest)}</td><td class="small">${esc(p.ref)}</td>
-        <td>${esc(p.dept)}</td><td>${esc(p.method)}</td><td class="small">${esc(who(p.createdBy) || '—')}</td><td class="num" style="text-align:right">${naira(p.amount)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="empty">No payments yet.</p>'}</div>`;
+        <td>${esc(p.dept)}</td><td>${esc(p.method)}</td><td class="small">${esc(who(p.createdBy) || '—')}</td><td class="num" style="text-align:right">${naira(p.amount)}</td>
+        <td style="text-align:right">${p.verified === false ? (['Manager', 'Accounts'].includes(role) && DB.call ? `<button class="btn line sm" data-verify="${p.id}">Verify</button>` : '<span class="pill st-pending">Awaiting check</span>') : ''}</td></tr>`).join('')}</tbody></table></div>` : '<p class="empty">No payments yet.</p>'}</div>`;
   };
 
   /* ================= CUSTOMERS (front desk & manager) ================= */
@@ -704,6 +863,8 @@
         <div><label for="cP">Phone</label><input id="cP" type="tel" value="${esc(c.phone)}"></div>
         <div><label for="cE">Email</label><input id="cE" type="email" value="${esc(c.email)}"></div>
         <div class="full"><label for="cNo">Notes</label><textarea id="cNo" rows="2" placeholder="Preferences, company, birthday…">${esc(c.notes)}</textarea></div>
+        ${c.category ? `<div class="full"><p class="small">Category: <b>${esc(c.category)}</b>${c.org ? ' · ' + esc(c.org) : ''}${c.serviceNo ? ' · ' + esc(c.serviceNo) : ''}${c.verifiedAt ? ` · verified by ${esc(who(c.verifiedBy) || 'staff')} ${when(c.verifiedAt)}` : ''}
+          ${EXT && LIVE ? ` <button type="button" class="linkbtn" id="cVer">${c.category === 'Regular' ? 'Set category / verify ID' : 'Update verification'}</button>${c.hasIdPhoto ? ' <button type="button" class="linkbtn" id="cPhoto">View ID photo</button>' : ''}` : ''}</p></div>` : ''}
         <div class="full"><label class="small" style="display:flex;gap:8px;align-items:center;text-transform:none;letter-spacing:0"><input type="checkbox" id="cM"${c.marketing ? ' checked' : ''} style="width:auto"> Happy to receive promotions by SMS or email</label></div>
         <div class="full"><p class="small">${c.stays} stay${c.stays === 1 ? '' : 's'} · ${c.events} event${c.events === 1 ? '' : 's'} · ${naira(c.spent)} paid · customer since ${fmtD(c.createdAt.slice(0, 10))}</p>
           <div class="rowlist" style="margin-top:8px">${[
@@ -711,6 +872,8 @@
             ...c.eventList.map(k => `<div class="ri"><div class="grow"><b>C-${k.id} · Conference hall</b><small>${fmtD(k.date)} · ${esc(k.session)} · ${STATUS_CONF[k.status]}</small></div><span class="amt">${naira(k.amount)}</span></div>`),
           ].join('') || '<p class="empty">No bookings yet.</p>'}</div><p class="err" id="cErr"></p></div>
         <div class="full m-foot"><button type="button" class="btn ghost" data-close>Close</button><button class="btn primary">Save changes</button></div></form>`, () => {
+      $('cVer') && $('cVer').addEventListener('click', () => EXT.fn.verifyId(c.id, c.category === 'Regular' ? 'Military' : c.category, () => custDetail(c.id)));
+      $('cPhoto') && $('cPhoto').addEventListener('click', () => EXT.fn.showIdPhoto(c.id, c.name));
       $('fCust').addEventListener('submit', async e => {
         e.preventDefault();
         try {
@@ -752,9 +915,13 @@
         <div><label for="kD">Date</label><input id="kD" type="date" value="${k.date}"${isNew ? ` min="${TODAY}"` : ''}></div>
         <div><label for="kS">Session</label><select id="kS">${opt(SESSIONS, k.session)}</select></div>
         <div><label for="kG">Expected guests</label><input id="kG" type="number" min="0" step="1" value="${k.guests || ''}" inputmode="numeric"></div>
-        <div><label for="kA">Price (₦)</label><input id="kA" type="number" min="0" step="1000" value="${k.amount}" inputmode="numeric"></div>
+        <div><label for="kT">Event type</label><select id="kT">${opt(['Conference', 'Wedding', 'Reception', 'Seminar', 'Military function', 'Corporate meeting', 'Birthday / party', 'Other'], k.eventType || 'Conference')}</select></div>
+        <div><label for="kL">Layout</label><select id="kL">${opt(['Theatre', 'Classroom', 'Banquet (round tables)', 'U-shape', 'Boardroom', 'Cocktail'], k.layout || 'Theatre')}</select></div>
+        <div class="full"><label for="kQ">Equipment &amp; requirements</label><input id="kQ" value="${esc(k.equipment || '')}" placeholder="Projector, PA system, stage, catering…"></div>
+        <div><label for="kA">${role === 'Manager' ? 'Agreed price (₦)' : 'Quoted price (₦)'}</label><input id="kA" type="number" min="0" step="1000" value="${k.amount}" inputmode="numeric"></div>
         <div><label for="kSt">Status</label><select id="kSt">${opt(['Pending', 'Confirmed'], STATUS_CONF[k.status] || 'Confirmed')}</select></div>
-        <div class="full"><label for="kN">Notes</label><textarea id="kN" rows="2" placeholder="Event type, set-up, projector, catering…">${esc(k.notes)}</textarea></div>
+        <div class="full"><label for="kN">Notes</label><textarea id="kN" rows="2" placeholder="Negotiation notes, contact on the day…">${esc(k.notes)}</textarea>
+          ${role === 'Manager' ? '' : `<p class="hint">The hall price is negotiated. A manager approves the agreed price; the booking is confirmed once it is approved and the ${POL().banquetDeposit}% deposit is paid.</p>`}</div>
         ${k.paid ? `<div class="full"><p class="hint">Already paid ${naira(k.paid)}.</p></div>` : ''}
         <div><label for="kPay">Payment now</label><select id="kPay"><option value="none">No payment yet</option><option value="half">Half (50%)</option><option value="full">${k.paid ? 'Full balance' : 'Full amount'}</option><option value="other">Other amount (advance)</option></select></div>
         <div><label for="kPm">Payment method</label><select id="kPm" disabled>${opt(METHODS, 'Transfer')}</select></div>
@@ -776,7 +943,8 @@
         if (em && !/^\S+@\S+\.\S+$/.test(em)) return ($('kErr').textContent = 'That email address does not look right.');
         if (!$('kD').value) return ($('kErr').textContent = 'Choose a date.');
         const data = { ...k, client, phone: $('kP').value.trim(), email: em, date: $('kD').value, session: $('kS').value, guests: +$('kG').value || 0,
-          amount: +$('kA').value || 0, status: $('kSt').value === 'Pending' ? 'pending' : 'confirmed', notes: $('kN').value.trim() };
+          amount: +$('kA').value || 0, status: $('kSt').value === 'Pending' ? 'pending' : 'confirmed', notes: $('kN').value.trim(),
+          eventType: $('kT').value, layout: $('kL').value, equipment: $('kQ').value.trim() };
         delete data.payment;
         if ($('kPay').value !== 'none') {
           const amt = payNow();
@@ -807,8 +975,8 @@
         <dt>Status</dt><dd>${pill(k.status, STATUS_CONF)}</dd>
         <dt>Phone</dt><dd>${esc(k.phone)}${k.email ? ' · ' + esc(k.email) : ''}</dd>
         <dt>When</dt><dd>${fmtLong(k.date)} · ${esc(k.session)}</dd>
-        <dt>Guests</dt><dd>${k.guests || '—'}</dd>
-        <dt>Price</dt><dd class="num">${naira(k.amount)}</dd>
+        <dt>Event</dt><dd>${esc(k.eventType || '—')}${k.layout ? ' · ' + esc(k.layout) : ''} · ${k.guests || '—'} guests${k.equipment ? `<div class="small">${esc(k.equipment)}</div>` : ''}</dd>
+        <dt>Price</dt><dd class="num">${naira(k.amount)} ${k.priceStatus === 'quote' ? '<span class="pill st-pending">Quote · awaiting manager approval</span>' : k.approvedBy ? `<span class="small">· approved by ${esc(who(k.approvedBy) || 'manager')}${k.approvedAt ? ' ' + when(k.approvedAt) : ''}</span>` : ''}</dd>
         <dt>Paid</dt><dd class="num">${naira(k.paid)}</dd>
         <dt>Balance</dt><dd class="num"><b${bal ? ' style="color:var(--warn)"' : ''}>${bal ? naira(bal) : 'Fully paid'}</b></dd>
         ${k.notes ? `<dt>Notes</dt><dd>${esc(k.notes)}</dd>` : ''}
@@ -817,13 +985,17 @@
       </dl>
       <div class="m-foot">
         ${['pending', 'confirmed'].includes(k.status) ? '<button class="btn ghost left" id="kEdit">Edit</button>' : ''}
+        ${EXT && LIVE ? '<button class="btn line" id="kPro">Pro forma invoice</button>' : ''}
+        ${EXT && LIVE && role === 'Manager' && k.priceStatus === 'quote' ? '<button class="btn primary" id="kAppr">Approve price</button>' : ''}
         ${k.status !== 'cancelled' && bal > 0 ? '<button class="btn line" id="kPayB">Record payment</button>' : ''}
-        ${k.status === 'pending' ? '<button class="btn primary" data-ks="confirmed">Confirm</button>' : ''}
+        ${k.status === 'pending' && (role === 'Manager' || k.priceStatus !== 'quote') ? '<button class="btn primary" data-ks="confirmed">Confirm</button>' : ''}
         ${['pending', 'confirmed'].includes(k.status) ? '<button class="btn danger" data-ks="cancelled">Cancel booking</button>' : ''}
         ${k.status === 'confirmed' && k.date <= TODAY ? '<button class="btn primary" data-ks="completed">Mark held</button>' : ''}
       </div>`, b => {
       $$('[data-ks]', b).forEach(x => x.addEventListener('click', () => { if (x.dataset.ks === 'cancelled' && !confirm(`Cancel C-${k.id} for ${k.client}?`)) return; setStatus(x.dataset.ks); }));
       $('kEdit') && $('kEdit').addEventListener('click', () => confForm(k));
+      $('kPro') && $('kPro').addEventListener('click', () => EXT.fn.proforma(k));
+      $('kAppr') && $('kAppr').addEventListener('click', () => EXT.fn.approvePrice(k));
       $('kPayB') && $('kPayB').addEventListener('click', () => payForm({ guest: k.client, conferenceId: k.id, dept: 'Conference', amount: bal }));
     });
   }
@@ -854,7 +1026,7 @@
       <div class="tbl-wrap"><table class="edit"><thead><tr><th>Item</th><th>Menu</th><th>Category</th><th>Price (₦)</th><th>Available</th><th></th></tr></thead>
       <tbody>${S.menu.map(m => `<tr data-dish="${m.id}">
         <td><input class="inp" value="${esc(m.name)}" aria-label="Dish name" data-f="name"></td>
-        <td><select class="inp" data-f="outlet" aria-label="Menu" style="width:120px">${['Restaurant', 'Bar'].map(o => `<option value="${o}"${m.outlet === o ? ' selected' : ''}>${o === 'Bar' ? 'Bar & club' : o}</option>`).join('')}</select></td>
+        <td><select class="inp" data-f="outlet" aria-label="Menu" style="width:120px">${['Restaurant', 'Bar', 'Laundry'].map(o => `<option value="${o}"${m.outlet === o ? ' selected' : ''}>${o === 'Bar' ? 'Bar & club' : o}</option>`).join('')}</select></td>
         <td><input class="inp" value="${esc(m.cat)}" list="catList" aria-label="Category" data-f="cat" style="width:130px"></td>
         <td><input class="inp num" type="number" min="0" step="100" value="${m.price}" aria-label="${esc(m.name)} price" data-f="price"></td>
         <td><button class="sw" role="switch" aria-checked="${m.available}" aria-label="${esc(m.name)} available" data-f="available"></button></td>
@@ -885,7 +1057,7 @@
       <div class="full"><label for="dN">Dish name</label><input id="dN" required></div>
       <div><label for="dC">Category</label><input id="dC" list="catList2" value="${esc(cats[0] || 'Mains')}"><datalist id="catList2">${cats.map(c => `<option value="${esc(c)}">`).join('')}</datalist></div>
       <div><label for="dP">Price (₦)</label><input id="dP" type="number" min="0" step="100" inputmode="numeric"></div>
-      <div><label for="dO">Menu</label><select id="dO"><option value="Restaurant">Restaurant</option><option value="Bar">Bar &amp; nightclub</option></select></div>
+      <div><label for="dO">Menu</label><select id="dO"><option value="Restaurant">Restaurant</option><option value="Bar">Bar &amp; nightclub</option><option value="Laundry">Laundry price list</option></select></div>
       <div class="full"><p class="err" id="dErr"></p></div>
       <div class="full m-foot"><button type="button" class="btn ghost" data-close>Cancel</button><button class="btn primary">Add to menu</button></div></form>`, () => {
       $('fDish').addEventListener('submit', async e => {
@@ -918,7 +1090,7 @@
     const el = $('staffList'); if (!el) return;
     const html = list.length ? `<div class="tbl-wrap"><table class="edit"><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Access</th><th></th></tr></thead><tbody>${list.map(s => `
       <tr data-staff="${esc(s.userId)}"><td><b>${esc(s.name || '—')}</b>${s.role ? '' : '<div class="small" style="color:var(--warn)">Waiting for approval</div>'}</td><td class="small">${esc(s.email)}</td>
-        <td><select class="inp" data-f="role" aria-label="Role">${['', 'Front desk', 'Restaurant', 'Bar', 'Manager'].map(r => `<option value="${r}"${(s.role || '') === r ? ' selected' : ''}>${r || '— Choose —'}</option>`).join('')}</select></td>
+        <td><select class="inp" data-f="role" aria-label="Role">${['', 'Front desk', 'Restaurant', 'Kitchen', 'Bar', 'Housekeeping', 'Supply officer', 'Accounts', 'Manager'].map(r => `<option value="${r}"${(s.role || '') === r ? ' selected' : ''}>${r || '— Choose —'}</option>`).join('')}</select></td>
         <td><button class="sw" role="switch" aria-checked="${s.active}" aria-label="Portal access for ${esc(s.email)}" data-f="active"></button></td>
         <td style="text-align:right">${DB.setStaffPassword ? `<button class="btn line sm" data-pw="${esc(s.userId)}" data-pw-name="${esc(s.name || s.email)}">Set password</button>` : ''}</td></tr>`).join('')}</tbody></table></div>`
       : '<p class="empty">No staff accounts yet.</p>';
@@ -948,7 +1120,7 @@
     openModal('Add staff', `<form class="form" id="fStaff" novalidate autocomplete="off">
         <div class="full"><label for="sN">Full name</label><input id="sN" autocomplete="off"></div>
         <div class="full"><label for="sE">Email (they sign in with this)</label><input id="sE" type="email" autocomplete="off"></div>
-        <div><label for="sR">Role</label><select id="sR">${opt(['Front desk', 'Restaurant', 'Bar', 'Manager'], 'Front desk')}</select></div>
+        <div><label for="sR">Role</label><select id="sR">${opt(['Front desk', 'Restaurant', 'Kitchen', 'Bar', 'Housekeeping', 'Supply officer', 'Accounts', 'Manager'], 'Front desk')}</select></div>
         <div><label for="sP">Temporary password</label><input id="sP" value="${tempPw()}" autocomplete="new-password" spellcheck="false"></div>
         <div class="full"><p class="hint">Give them the email and password in person. They can start using the portal straight away.</p><p class="err" id="sErr"></p></div>
         <div class="full m-foot"><button type="button" class="btn ghost" data-close>Cancel</button><button class="btn primary">Add staff</button></div></form>`, () => {
@@ -1177,11 +1349,21 @@
     setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   }
 
+  /* ================= EXTENSION (assets/portal-hms.js) ================= */
+  if (EXT) EXT.init({
+    V, AFTER, DB, LIVE, $, $$, esc, naira, fmtD, fmtLong, when, who, pill, kpi, head, opt, hbars, toast, openModal, closeModal, act, render, friendly, sum, iso, addDays, nights,
+    STATUS_RES, STATUS_ROOM, METHODS, CATS, ALL_DEPTS, rc, oc, named, resById, roomByNo, occupantOf, balance, resDetail, payForm, custDetail, resForm,
+    get S() { return S; }, set S(v) { S = v; }, get role() { return role; }, get me() { return me; }, get TODAY() { return TODAY; }, POL,
+  });
+
   /* ================= ROUTER & EVENTS ================= */
   const TITLES = Object.fromEntries(Object.entries(NAV).map(([k, v]) => [k, v[0]]));
   const current = () => { const h = location.hash.slice(1), allowed = RC().views; return allowed.includes(h) ? h : allowed[0]; };
   const buildNav = () => {
-    $('sNav').innerHTML = RC().views.map(v => `<a href="#${v}" data-v="${v}"><svg class="i"><use href="#${NAV[v][1]}"/></svg>${NAV[v][0]}<em data-badge="${v}"></em></a>`).join('');
+    { const vs = RC().views, link = v => `<a href="#${v}" data-v="${v}"><svg class="i"><use href="#${NAV[v][1]}"/></svg>${NAV[v][0]}<em data-badge="${v}"></em></a>`;
+      // long menus (manager, front desk) are grouped under small headings so nothing falls off the bottom
+      $('sNav').innerHTML = vs.length < 8 ? vs.map(link).join('') : NAV_GROUPS.map(([h, list]) => { const g = list.filter(v => vs.includes(v));
+        return g.length ? `<p class="s-h">${h}</p>` + g.map(link).join('') : ''; }).join('') + vs.filter(v => !NAV_GROUPS.some(([, l]) => l.includes(v))).map(link).join(''); }
     $('sRole').innerHTML = `<i></i><span><b>${esc(LIVE ? (me.name || me.email) : role)}</b>${LIVE ? esc(role) : RC().blurb + ' · demo'}</span>`;
     document.body.dataset.role = role;
   };
@@ -1217,8 +1399,10 @@
 
   const view = $('view');
   view.addEventListener('click', async e => {
-    const t = e.target.closest('button, [data-open], [data-conf], [data-cust]'); if (!t || t.disabled) return;
+    const t = e.target.closest('button, [data-open], [data-conf], [data-cust], [data-x]'); if (!t || t.disabled) return;
     const d = t.dataset;
+    if (EXT && EXT.click(t, d, e)) return;
+    if (d.void) { const o = S.orders.find(x => x.id === +d.void); return o && voidForm(o); }
     if (d.act) { e.stopPropagation(); return setResStatus(d.id, d.act); }
     if (d.do === 'newRes') return resForm();
     if (d.do === 'newOrd') return orderForm();
