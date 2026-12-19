@@ -26,7 +26,7 @@
     S.payments.forEach(p => p.ref = ref(p));
     (S.menu || []).forEach(m => m.outlet = m.outlet || 'Restaurant');
     S.people = S.people || {}; S.conferences = S.conferences || [];
-    S.confPrices = S.confPrices || { Morning: 50000, Afternoon: 50000, Evening: 50000, 'Full day': 90000 };
+    S.confPrices = S.confPrices && S.confPrices['Banquet hall'] != null ? S.confPrices : { 'Banquet hall': 90000, 'Conference hall': 90000 };
     S.corporates = S.corporates || [];
     return S;
   };

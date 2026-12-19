@@ -35,7 +35,7 @@
   const NAV = {
     overview: ['Overview', 'i-grid'], kitchen: ['Dashboard', 'i-grid'], reservations: ['Reservations', 'i-cal'], rooms: ['Rooms', 'i-bed'],
     restaurant: ['Orders', 'i-dish'], menu: ['Menu', 'i-list'], prices: ['Prices', 'i-tag'], payments: ['Payments', 'i-naira'],
-    reports: ['Reports', 'i-chart'], staff: ['Staff & settings', 'i-user'], customers: ['Customers', 'i-users'], conference: ['Banquet hall', 'i-hall'],
+    reports: ['Reports', 'i-chart'], staff: ['Staff & settings', 'i-user'], customers: ['Customers', 'i-users'], conference: ['Halls', 'i-hall'],
     ...(EXT ? EXT.nav : {}),
   };
   const NAV_GROUPS = [
@@ -48,8 +48,7 @@
   const ALL_DEPTS = ['Accommodation', 'Restaurant', 'Bar', 'Laundry', 'Conference', 'Other'];
   const ROLES = {
     'Front desk': { views: ['overview', 'reservations', 'groups', 'rooms', 'conference', 'customers', 'corporate', 'restaurant', 'payments', 'shift'], depts: ['Accommodation', 'Conference', 'Other'], blurb: 'Front office' },
-    'Restaurant': { views: ['kitchen', 'restaurant', 'menu', 'payments', 'shift'], depts: ['Restaurant'], blurb: 'Waiters & cashier' },
-    'Kitchen': { views: ['kitchen', 'restaurant', 'requisitions', 'stock'], depts: [], blurb: 'Kitchen' },
+    'Restaurant': { views: ['kitchen', 'restaurant', 'menu', 'requisitions', 'stock', 'payments', 'shift'], depts: ['Restaurant'], blurb: 'Restaurant & kitchen' },
     'Bar': { views: ['restaurant', 'menu', 'payments', 'requisitions', 'stock', 'shift'], depts: ['Bar'], blurb: 'Bar & nightclub' },
     'Housekeeping': { views: ['rooms', 'restaurant', 'menu', 'payments', 'shift'], depts: ['Laundry'], blurb: 'Housekeeping & laundry' },
     'Supply officer': { views: ['requisitions', 'stock'], depts: [], blurb: 'Purchasing & store' },
@@ -636,7 +635,7 @@
       <div class="card"><div class="ch"><div><h3>Outlets today</h3><p>Orders paid or charged</p></div><a class="btn ghost sm" href="#restaurant">Orders</a></div>
         ${line('Restaurant', naira(outlet(o => o.outlet === 'Restaurant' && !/^Room /.test(o.where))))}${line('Room service', naira(outlet(o => o.outlet === 'Restaurant' && /^Room /.test(o.where))))}
         ${line('Bar', naira(outlet(o => o.outlet === 'Bar' && o.where !== 'Nightclub')))}${line('Nightclub', naira(outlet(o => o.where === 'Nightclub')))}${line('Laundry', naira(outlet(o => o.outlet === 'Laundry')))}</div>
-      <div class="card"><div class="ch"><div><h3>Banquet hall</h3><p>Upcoming events</p></div><a class="btn ghost sm" href="#conference">Hall</a></div>
+      <div class="card"><div class="ch"><div><h3>Halls</h3><p>Banquet and conference hall bookings ahead</p></div><a class="btn ghost sm" href="#conference">Halls</a></div>
         ${line('Bookings ahead', hall.length)}${line('Quotes awaiting approval', quotes.length)}${line('Deposits received', naira(deposits))}${line('Balance to collect', naira(sum(hall, k => Math.max(0, k.amount - (k.paid || 0)))))}</div>
     </div>`;
   }
@@ -869,7 +868,7 @@
         <div class="full"><p class="small">${c.stays} stay${c.stays === 1 ? '' : 's'} · ${c.events} event${c.events === 1 ? '' : 's'} · ${naira(c.spent)} paid · customer since ${fmtD(c.createdAt.slice(0, 10))}</p>
           <div class="rowlist" style="margin-top:8px">${[
             ...c.stayList.map(r => `<div class="ri"><div class="grow"><b>${rc(r)} · ${esc((typeById(r.typeId) || {}).name || 'Room')}</b><small>${fmtD(r.checkIn)} → ${fmtD(r.checkOut)} · ${STATUS_RES[r.status]}</small></div><span class="amt">${naira(r.amount)}</span></div>`),
-            ...c.eventList.map(k => `<div class="ri"><div class="grow"><b>C-${k.id} · Conference hall</b><small>${fmtD(k.date)} · ${esc(k.session)} · ${STATUS_CONF[k.status]}</small></div><span class="amt">${naira(k.amount)}</span></div>`),
+            ...c.eventList.map(k => `<div class="ri"><div class="grow"><b>C-${k.id} · ${esc(k.venue || 'Conference hall')}</b><small>${fmtD(k.date)} · ${STATUS_CONF[k.status]}</small></div><span class="amt">${naira(k.amount)}</span></div>`),
           ].join('') || '<p class="empty">No bookings yet.</p>'}</div><p class="err" id="cErr"></p></div>
         <div class="full m-foot"><button type="button" class="btn ghost" data-close>Close</button><button class="btn primary">Save changes</button></div></form>`, () => {
       $('cVer') && $('cVer').addEventListener('click', () => EXT.fn.verifyId(c.id, c.category === 'Regular' ? 'Military' : c.category, () => custDetail(c.id)));
@@ -885,43 +884,51 @@
     });
   }
 
-  /* ================= CONFERENCE HALL (front desk & manager) ================= */
+  /* ================= HALLS: banquet hall (parties, events) and conference hall (meetings), hired by the day ================= */
   const STATUS_CONF = { pending: 'Pending', confirmed: 'Confirmed', completed: 'Completed', cancelled: 'Cancelled' };
-  const SESSIONS = ['Morning', 'Afternoon', 'Evening', 'Full day'];
+  const HALLS = ['Banquet hall', 'Conference hall'];
+  const HALL_USE = { 'Banquet hall': 'Parties, weddings, receptions and other events', 'Conference hall': 'Meetings, seminars and corporate engagements' };
+  const venueOf = k => k.venue || 'Conference hall';
+  let confHall = '';
   const confBal = k => Math.max(0, k.amount - (k.paid || 0));
   let confFilter = 'upcoming';
   V.conference = () => {
     const all = S.conferences || [];
-    const lists = { upcoming: all.filter(k => k.date >= TODAY && ['pending', 'confirmed'].includes(k.status)).sort((a, b) => a.date.localeCompare(b.date) || SESSIONS.indexOf(a.session) - SESSIONS.indexOf(b.session)),
-      past: all.filter(k => k.date < TODAY || ['completed', 'cancelled'].includes(k.status)).sort((a, b) => b.date.localeCompare(a.date)) };
+    const inHall = all.filter(k => !confHall || venueOf(k) === confHall);
+    const lists = { upcoming: inHall.filter(k => k.date >= TODAY && ['pending', 'confirmed'].includes(k.status)).sort((a, b) => a.date.localeCompare(b.date) || venueOf(a).localeCompare(venueOf(b))),
+      past: inHall.filter(k => k.date < TODAY || ['completed', 'cancelled'].includes(k.status)).sort((a, b) => b.date.localeCompare(a.date)) };
     const list = lists[confFilter];
-    return head('Front desk', 'Conference hall', `Book the hall by session: Morning, Afternoon, Evening or Full day. ${Object.entries(S.confPrices || {}).map(([k, v]) => `${k} ${naira(v)}`).join(' · ')}.`,
+    return head('Front desk', 'Halls', `Two halls, each hired for the whole day: the banquet hall for parties and events, the conference hall for meetings. ${HALLS.map(h => `${h} ${naira((S.confPrices || {})[h] || 0)} a day`).join(' · ')}.`,
       `<button class="btn primary" data-do="newConf"><svg class="i"><use href="#i-plus"/></svg>New booking</button>`) + `
-    <div class="toolbar"><div class="chips">${[['upcoming', 'Upcoming'], ['past', 'Past & cancelled']].map(([k, l]) => `<button class="chip${confFilter === k ? ' on' : ''}" data-cf="${k}">${l}<span>${lists[k].length}</span></button>`).join('')}</div></div>
-    <div class="card">${list.length ? `<div class="tbl-wrap"><table><thead><tr><th>Client</th><th>Date</th><th>Session</th><th class="num">Guests</th><th>Total</th><th>Status</th></tr></thead>
+    <div class="toolbar"><div class="chips">${[['upcoming', 'Upcoming'], ['past', 'Past & cancelled']].map(([k, l]) => `<button class="chip${confFilter === k ? ' on' : ''}" data-cf="${k}">${l}<span>${lists[k].length}</span></button>`).join('')}</div>
+      <div class="chips">${[['', 'Both halls'], ...HALLS.map(h => [h, h])].map(([k, l]) => `<button class="chip${confHall === k ? ' on' : ''}" data-ch="${k}">${l}</button>`).join('')}</div></div>
+    <div class="card">${list.length ? `<div class="tbl-wrap"><table><thead><tr><th>Client</th><th>Date</th><th>Hall</th><th class="num">Guests</th><th>Total</th><th>Status</th></tr></thead>
       <tbody>${list.map(k => `<tr data-conf="${k.id}" style="cursor:pointer"><td><div class="guest"><span class="ini">${initials(k.client)}</span><div><b>${esc(k.client)}</b><small>C-${k.id} · ${esc(k.phone)}</small></div></div></td>
-        <td class="num">${fmtD(k.date)}${k.date === TODAY ? '<div class="small">Today</div>' : ''}</td><td>${esc(k.session)}</td><td class="num">${k.guests || '—'}</td>
+        <td class="num">${fmtD(k.date)}${k.date === TODAY ? '<div class="small">Today</div>' : ''}</td><td>${esc(venueOf(k))}<div class="small">${esc(k.eventType || 'Whole day')}</div></td><td class="num">${k.guests || '—'}</td>
         <td class="num">${naira(k.amount)}${k.status !== 'cancelled' && confBal(k) ? `<div class="small" style="color:var(--warn)">${k.paid ? 'Balance ' + naira(confBal(k)) : 'Not paid'}</div>` : k.amount ? '<div class="small">Paid</div>' : ''}</td>
         <td>${pill(k.status, STATUS_CONF)}</td></tr>`).join('')}</tbody></table></div>` : `<p class="empty">${confFilter === 'upcoming' ? 'No upcoming hall bookings.' : 'Nothing here yet.'}</p>`}</div>`;
   };
   function confForm(k) {
     const isNew = !k;
-    k = k || { client: '', phone: '', email: '', date: TODAY, session: 'Morning', guests: '', amount: (S.confPrices || {}).Morning || 0, status: 'confirmed', notes: '', paid: 0 };
+    const startHall = confHall || 'Banquet hall';
+    k = k || { venue: startHall, client: '', phone: '', email: '', date: TODAY, guests: '', amount: (S.confPrices || {})[startHall] || 0, status: 'confirmed', notes: '', paid: 0 };
     let priceTouched = !isNew;
-    openModal(isNew ? 'New conference booking' : `Edit C-${k.id}`, `<form class="form" id="fConf" novalidate>
+    const EVENTS = { 'Banquet hall': ['Wedding', 'Reception', 'Birthday / party', 'Military function', 'Dinner', 'Other'], 'Conference hall': ['Corporate meeting', 'Conference', 'Seminar', 'Training', 'Military function', 'Other'] };
+    const LAYOUTS = { 'Banquet hall': ['Banquet (round tables)', 'Theatre', 'Cocktail', 'Other'], 'Conference hall': ['Boardroom', 'Theatre', 'Classroom', 'U-shape', 'Other'] };
+    openModal(isNew ? 'New hall booking' : `Edit C-${k.id}`, `<form class="form" id="fConf" novalidate>
+        <div class="full"><label>Hall</label><div class="chips" id="kH">${HALLS.map(h => `<button type="button" class="chip${venueOf(k) === h ? ' on' : ''}" data-h="${h}">${h}</button>`).join('')}</div><p class="hint" id="kHu">${HALL_USE[venueOf(k)]} · hired for the whole day</p></div>
         <div class="full"><label for="kC">Client (person or organisation)</label><input id="kC" value="${esc(k.client)}"></div>
         <div><label for="kP">Phone <span style="color:var(--bad)">*</span></label><input id="kP" type="tel" value="${esc(k.phone)}" placeholder="0803 000 0000"></div>
         <div><label for="kE">Email <span class="small" style="text-transform:none;letter-spacing:0">(optional)</span></label><input id="kE" type="email" value="${esc(k.email)}"></div>
         <div><label for="kD">Date</label><input id="kD" type="date" value="${k.date}"${isNew ? ` min="${TODAY}"` : ''}></div>
-        <div><label for="kS">Session</label><select id="kS">${opt(SESSIONS, k.session)}</select></div>
         <div><label for="kG">Expected guests</label><input id="kG" type="number" min="0" step="1" value="${k.guests || ''}" inputmode="numeric"></div>
-        <div><label for="kT">Event type</label><select id="kT">${opt(['Conference', 'Wedding', 'Reception', 'Seminar', 'Military function', 'Corporate meeting', 'Birthday / party', 'Other'], k.eventType || 'Conference')}</select></div>
-        <div><label for="kL">Layout</label><select id="kL">${opt(['Theatre', 'Classroom', 'Banquet (round tables)', 'U-shape', 'Boardroom', 'Cocktail'], k.layout || 'Theatre')}</select></div>
+        <div><label for="kT">Event type</label><select id="kT"></select></div>
+        <div><label for="kL">Layout</label><select id="kL"></select></div>
         <div class="full"><label for="kQ">Equipment &amp; requirements</label><input id="kQ" value="${esc(k.equipment || '')}" placeholder="Projector, PA system, stage, catering…"></div>
         <div><label for="kA">${role === 'Manager' ? 'Agreed price (₦)' : 'Quoted price (₦)'}</label><input id="kA" type="number" min="0" step="1000" value="${k.amount}" inputmode="numeric"></div>
         <div><label for="kSt">Status</label><select id="kSt">${opt(['Pending', 'Confirmed'], STATUS_CONF[k.status] || 'Confirmed')}</select></div>
         <div class="full"><label for="kN">Notes</label><textarea id="kN" rows="2" placeholder="Negotiation notes, contact on the day…">${esc(k.notes)}</textarea>
-          ${role === 'Manager' ? '' : `<p class="hint">The hall price is negotiated. A manager approves the agreed price; the booking is confirmed once it is approved and the ${POL().banquetDeposit}% deposit is paid.</p>`}</div>
+          ${role === 'Manager' ? '' : `<p class="hint">The price is negotiated. A manager approves the agreed price; the booking is confirmed once it is approved and the ${POL().banquetDeposit}% deposit is paid.</p>`}</div>
         ${k.paid ? `<div class="full"><p class="hint">Already paid ${naira(k.paid)}.</p></div>` : ''}
         <div><label for="kPay">Payment now</label><select id="kPay"><option value="none">No payment yet</option><option value="half">Half (50%)</option><option value="full">${k.paid ? 'Full balance' : 'Full amount'}</option><option value="other">Other amount (advance)</option></select></div>
         <div><label for="kPm">Payment method</label><select id="kPm" disabled>${opt(METHODS, 'Transfer')}</select></div>
@@ -933,7 +940,12 @@
       const upd = () => { const v = $('kPay').value; $('kPm').disabled = v === 'none'; $('kPaBox').hidden = v !== 'other';
         $('kBal').textContent = v === 'none' ? '' : `Paying ${naira(payNow())} now · balance after this ${naira(Math.max(0, due() - payNow()))}`; };
       $('kA').addEventListener('input', () => { priceTouched = true; upd(); });
-      $('kS').addEventListener('input', () => { if (!priceTouched) $('kA').value = (S.confPrices || {})[$('kS').value] || 0; upd(); });
+      let venue = venueOf(k);
+      const fill = (sel, list, cur) => { $(sel).innerHTML = opt([...new Set([...list, ...(cur && !list.includes(cur) ? [cur] : [])])], cur && cur !== '' ? cur : list[0]); };
+      const setHall = (h, keep) => { venue = h; $$('#kH [data-h]').forEach(b => b.classList.toggle('on', b.dataset.h === h)); $('kHu').textContent = `${HALL_USE[h]} · hired for the whole day`;
+        fill('kT', EVENTS[h], keep ? k.eventType : ''); fill('kL', LAYOUTS[h], keep ? k.layout : ''); if (!priceTouched) $('kA').value = (S.confPrices || {})[h] || 0; upd(); };
+      $('kH').addEventListener('click', e => { const b = e.target.closest('[data-h]'); if (b) setHall(b.dataset.h, false); });
+      setHall(venue, true);
       ['kPay', 'kPa'].forEach(id => $(id).addEventListener('input', upd)); upd();
       $('fConf').addEventListener('submit', async e => {
         e.preventDefault();
@@ -942,7 +954,7 @@
         if ($('kP').value.replace(/\D/g, '').length < 7) return ($('kErr').textContent = "Enter the client's phone number.");
         if (em && !/^\S+@\S+\.\S+$/.test(em)) return ($('kErr').textContent = 'That email address does not look right.');
         if (!$('kD').value) return ($('kErr').textContent = 'Choose a date.');
-        const data = { ...k, client, phone: $('kP').value.trim(), email: em, date: $('kD').value, session: $('kS').value, guests: +$('kG').value || 0,
+        const data = { ...k, venue, client, phone: $('kP').value.trim(), email: em, date: $('kD').value, session: 'Full day', guests: +$('kG').value || 0,
           amount: +$('kA').value || 0, status: $('kSt').value === 'Pending' ? 'pending' : 'confirmed', notes: $('kN').value.trim(),
           eventType: $('kT').value, layout: $('kL').value, equipment: $('kQ').value.trim() };
         delete data.payment;
@@ -960,7 +972,7 @@
         delete saved.payment;
         const i = S.conferences.findIndex(x => x.id === saved.id); i >= 0 ? (S.conferences[i] = saved) : S.conferences.unshift(saved);
         closeModal(); render();
-        toast((isNew ? `Hall booked: C-${saved.id}, ${fmtD(saved.date)} ${saved.session}` : `C-${saved.id} updated`) + (data.payment ? ` · ${naira(data.payment.amount)} received by ${data.payment.method}` : ''));
+        toast((isNew ? `${venueOf(saved)} booked: C-${saved.id}, ${fmtD(saved.date)}` : `C-${saved.id} updated`) + (data.payment ? ` · ${naira(data.payment.amount)} received by ${data.payment.method}` : ''));
       });
     });
   }
@@ -974,7 +986,8 @@
     openModal(`C-${k.id} · ${k.client}`, `<dl class="dl">
         <dt>Status</dt><dd>${pill(k.status, STATUS_CONF)}</dd>
         <dt>Phone</dt><dd>${esc(k.phone)}${k.email ? ' · ' + esc(k.email) : ''}</dd>
-        <dt>When</dt><dd>${fmtLong(k.date)} · ${esc(k.session)}</dd>
+        <dt>Hall</dt><dd>${esc(venueOf(k))}</dd>
+        <dt>When</dt><dd>${fmtLong(k.date)} · ${k.session && k.session !== 'Full day' ? esc(k.session) + ' (older booking)' : 'whole day'}</dd>
         <dt>Event</dt><dd>${esc(k.eventType || '—')}${k.layout ? ' · ' + esc(k.layout) : ''} · ${k.guests || '—'} guests${k.equipment ? `<div class="small">${esc(k.equipment)}</div>` : ''}</dd>
         <dt>Price</dt><dd class="num">${naira(k.amount)} ${k.priceStatus === 'quote' ? '<span class="pill st-pending">Quote · awaiting manager approval</span>' : k.approvedBy ? `<span class="small">· approved by ${esc(who(k.approvedBy) || 'manager')}${k.approvedAt ? ' ' + when(k.approvedAt) : ''}</span>` : ''}</dd>
         <dt>Paid</dt><dd class="num">${naira(k.paid)}</dd>
@@ -1016,7 +1029,7 @@
         <td class="small">${upd(t)}</td>
         <td style="text-align:right"><button class="btn primary sm" data-save-type="${t.id}" disabled>Save</button></td></tr>`).join('')}</tbody></table></div></div>
 
-    <div class="card" style="margin-top:16px"><div class="ch"><div><h3>Conference hall</h3><p>Price per session, in naira. New conference bookings start at these prices.</p></div></div>
+    <div class="card" style="margin-top:16px"><div class="ch"><div><h3>Halls</h3><p>Price per day, in naira. New hall bookings start at these prices; the agreed price can differ.</p></div></div>
       <form id="fConfP" class="tbl-wrap"><table class="edit"><thead><tr>${Object.keys(S.confPrices || {}).map(k => `<th>${k}</th>`).join('')}<th></th></tr></thead>
       <tbody><tr>${Object.entries(S.confPrices || {}).map(([k, v]) => `<td><input class="inp num" type="number" min="0" step="1000" value="${v}" name="${k}" aria-label="${k} price"></td>`).join('')}
       <td style="text-align:right"><button class="btn primary sm">Save</button></td></tr></tbody></table></form></div>
@@ -1040,8 +1053,8 @@
     f && f.addEventListener('submit', e => {
       e.preventDefault();
       const v = Object.fromEntries([...new FormData(f)].map(([k, x]) => [k, +x]));
-      if (Object.values(v).some(x => !(x >= 0))) return toast('Enter a price for every session', true);
-      act(async () => { S.confPrices = await DB.saveConfPrices(v); }, 'Conference hall prices saved');
+      if (Object.values(v).some(x => !(x >= 0))) return toast('Enter a price for each hall', true);
+      act(async () => { S.confPrices = await DB.saveConfPrices(v); }, 'Hall prices saved');
     });
     const log = await DB.priceLog().catch(() => []); const el = $('priceLog'); if (!el) return;
     el.innerHTML = log.length ? `<div class="rowlist">${log.map(l => `<div class="ri"><div class="grow"><b>${esc(l.item)}</b><small>${esc(l.kind)} · ${esc(l.by)} · ${fmtLong(iso(new Date(l.at)))}</small></div>
@@ -1090,7 +1103,7 @@
     const el = $('staffList'); if (!el) return;
     const html = list.length ? `<div class="tbl-wrap"><table class="edit"><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Access</th><th></th></tr></thead><tbody>${list.map(s => `
       <tr data-staff="${esc(s.userId)}"><td><b>${esc(s.name || '—')}</b>${s.role ? '' : '<div class="small" style="color:var(--warn)">Waiting for approval</div>'}</td><td class="small">${esc(s.email)}</td>
-        <td><select class="inp" data-f="role" aria-label="Role">${['', 'Front desk', 'Restaurant', 'Kitchen', 'Bar', 'Housekeeping', 'Supply officer', 'Accounts', 'Manager'].map(r => `<option value="${r}"${(s.role || '') === r ? ' selected' : ''}>${r || '— Choose —'}</option>`).join('')}</select></td>
+        <td><select class="inp" data-f="role" aria-label="Role">${['', 'Front desk', 'Restaurant', 'Bar', 'Housekeeping', 'Supply officer', 'Accounts', 'Manager'].map(r => `<option value="${r}"${(s.role || '') === r ? ' selected' : ''}>${r === 'Restaurant' ? 'Restaurant & kitchen' : r || '— Choose —'}</option>`).join('')}</select></td>
         <td><button class="sw" role="switch" aria-checked="${s.active}" aria-label="Portal access for ${esc(s.email)}" data-f="active"></button></td>
         <td style="text-align:right">${DB.setStaffPassword ? `<button class="btn line sm" data-pw="${esc(s.userId)}" data-pw-name="${esc(s.name || s.email)}">Set password</button>` : ''}</td></tr>`).join('')}</tbody></table></div>`
       : '<p class="empty">No staff accounts yet.</p>';
@@ -1120,7 +1133,7 @@
     openModal('Add staff', `<form class="form" id="fStaff" novalidate autocomplete="off">
         <div class="full"><label for="sN">Full name</label><input id="sN" autocomplete="off"></div>
         <div class="full"><label for="sE">Email (they sign in with this)</label><input id="sE" type="email" autocomplete="off"></div>
-        <div><label for="sR">Role</label><select id="sR">${opt(['Front desk', 'Restaurant', 'Kitchen', 'Bar', 'Housekeeping', 'Supply officer', 'Accounts', 'Manager'], 'Front desk')}</select></div>
+        <div><label for="sR">Role</label><select id="sR">${['Front desk', 'Restaurant', 'Bar', 'Housekeeping', 'Supply officer', 'Accounts', 'Manager'].map(r => `<option value="${r}">${r === 'Restaurant' ? 'Restaurant & kitchen' : r}</option>`).join('')}</select></div>
         <div><label for="sP">Temporary password</label><input id="sP" value="${tempPw()}" autocomplete="new-password" spellcheck="false"></div>
         <div class="full"><p class="hint">Give them the email and password in person. They can start using the portal straight away.</p><p class="err" id="sErr"></p></div>
         <div class="full m-foot"><button type="button" class="btn ghost" data-close>Cancel</button><button class="btn primary">Add staff</button></div></form>`, () => {
@@ -1413,6 +1426,7 @@
     if (d.conf) return confDetail(d.conf);
     if (d.cust) return custDetail(+d.cust);
     if (d.cf) { confFilter = d.cf; return render(); }
+    if ('ch' in d) { confHall = d.ch; return render(); }
     if (d.cp) { custPromo = d.cp === '1'; $$('[data-cp]').forEach(x => x.classList.toggle('on', x === t)); return drawCustomers(); }
     if (t.id === 'custCsv') return custCsv();
     if (d.do === 'newStaff') return staffForm();

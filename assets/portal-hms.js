@@ -116,13 +116,13 @@
           <div class="doc"><h1>${E(d.title)}</h1>${d.no ? `<div class="no">${E(d.no)}</div>` : ''}${d.status ? `<span class="st" style="color:${tone[d.status[1]] || tone.info}">${E(d.status[0])}</span>` : ''}</div></div>
         <div class="rule"></div>
         <div class="info"><div class="to"><div class="lbl">${E((d.to && d.to.label) || 'Bill to')}</div>${d.to ? `<b>${E(d.to.name)}</b>${(d.to.lines || []).filter(Boolean).map(l => `<div>${E(l)}</div>`).join('')}` : ''}</div>
-          <dl class="meta"><dt>Date</dt><dd>${today.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</dd>${(d.meta || []).filter(m => m && m[1] !== undefined && m[1] !== '').map(([k, v]) => `<dt>${E(k)}</dt><dd>${E(v)}</dd>`).join('')}</dl></div>
+          <dl class="meta"><dt>${E(d.dateLabel || 'Date')}</dt><dd>${d.date ? E(d.date) : today.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</dd>${(d.meta || []).filter(m => m && m[1] !== undefined && m[1] !== '').map(([k, v]) => `<dt>${E(k)}</dt><dd>${E(v)}</dd>`).join('')}</dl></div>
         <table><thead><tr>${d.cols.map(([c, a]) => `<th${a === 'r' ? ' class="r"' : ''}>${E(c)}</th>`).join('')}</tr></thead>
           <tbody>${d.rows.length ? d.rows.map(r => `<tr>${r.map((c, k) => `<td${al(k)}>${c}</td>`).join('')}</tr>`).join('') : `<tr><td colspan="${d.cols.length}" style="text-align:center;color:#8a93a6">Nothing to show</td></tr>`}</tbody></table>
         ${d.totals && d.totals.length ? `<div class="sum"><table>${d.totals.map(([k, v, s]) => `<tr${s ? ' class="s"' : ''}><td>${E(k)}</td><td class="r">${E(v)}</td></tr>`).join('')}</table></div>` : ''}
         ${d.note ? `<div class="note">${d.note}</div>` : ''}
-        ${d.sign ? '<div class="sign"><div>For NAF Club Kaduna</div><div>Client signature &amp; date</div></div>' : ''}
-        <div class="ft">Payment by transfer, POS or cash at the front desk. Please quote <b>${E(d.no || d.title)}</b> with every payment.<br>Printed ${today.toLocaleString('en-GB')} by ${E((C.me && (C.me.name || C.me.email)) || 'NAF Club staff')}</div>
+        ${d.sign ? `<div class="sign">${(Array.isArray(d.sign) ? d.sign : ['For NAF Club Kaduna', 'Client signature & date']).map(x => `<div>${E(x)}</div>`).join('')}</div>` : ''}
+        <div class="ft">${d.foot ? E(d.foot) : `Payment by transfer, POS or cash at the front desk. Please quote <b>${E(d.no || d.title)}</b> with every payment.`}<br>Printed ${today.toLocaleString('en-GB')} by ${E((C.me && (C.me.name || C.me.email)) || 'NAF Club staff')}</div>
       </div></body></html>`);
     w.document.close();
   }
@@ -280,7 +280,7 @@
      ===================================================================== */
   fn.approvePrice = k => {
     C.openModal(`Approve price · C-${k.id}`, `<form class="form" id="fAp" novalidate>
-      <div class="full"><p class="muted">${E(k.client)} · ${E(k.eventType || 'Event')} · ${C.fmtLong(k.date)} ${E(k.session)}${k.quotedAmount != null ? ` · quoted ${N(k.quotedAmount)}` : ''}</p></div>
+      <div class="full"><p class="muted">${E(k.client)} · ${E(k.venue || 'Hall')} · ${E(k.eventType || 'Event')} · ${C.fmtLong(k.date)}${k.quotedAmount != null ? ` · quoted ${N(k.quotedAmount)}` : ''}</p></div>
       <div><label for="apA">Agreed price (₦)</label><input id="apA" type="number" min="0" step="1000" value="${k.amount}"></div>
       <div class="full"><label for="apN">Note</label><input id="apN" placeholder="What was agreed"><p class="err" id="apE"></p></div>
       <div class="full m-foot"><button type="button" class="btn ghost" data-close>Cancel</button><button class="btn primary">Approve price</button></div></form>`, () => {
@@ -300,7 +300,7 @@
       to: { label: 'Client', name: k.client, lines: [k.phone, k.email] },
       meta: [['Event date', fullD(k.date)], ['Session', k.session], ['Guests', k.guests ? String(k.guests) : '']],
       cols: [['Description'], ['Qty', 'r'], ['Amount', 'r']],
-      rows: [[`Banquet hall hire · ${E(k.eventType || 'Event')}<small>${E(fullD(k.date))} · ${E(k.session)}${k.layout ? ' · ' + E(k.layout) + ' layout' : ''}${k.guests ? ' · ' + k.guests + ' guests' : ''}</small>${k.equipment ? `<small>Equipment: ${E(k.equipment)}</small>` : ''}`, '1', money(k.amount)]],
+      rows: [[`${E(k.venue || 'Hall')} hire · ${E(k.eventType || 'Event')}<small>${E(fullD(k.date))} · whole day${k.layout ? ' · ' + E(k.layout) + ' layout' : ''}${k.guests ? ' · ' + k.guests + ' guests' : ''}</small>${k.equipment ? `<small>Equipment: ${E(k.equipment)}</small>` : ''}`, '1', money(k.amount)]],
       totals: [['Total', money(k.amount)], [`Deposit to confirm (${pct}%)`, money(dep)], ['Paid so far', money(paid)], ['Balance due', money(bal), true]],
       note: quote ? '<b>Quotation.</b> This price is subject to approval by the management of NAF Club Kaduna.'
         : `The booking is confirmed once the ${pct}% deposit is received. The balance is due before the event.${k.approvedBy ? ` Price approved by ${E(C.who(k.approvedBy))}${k.approvedAt ? ' on ' + E(fullD(k.approvedAt.slice(0, 10))) : ''}.` : ''}`,
@@ -514,12 +514,12 @@
      ===================================================================== */
   const adjRow = (a, decide) => `<tr><td>${E(a.kind)}</td><td>${E(a.guest || '')}<div class="small">${a.reservationId ? ref.R(a.reservationId) : ref.S(a.chargeId)}</div></td><td class="small">${E(a.reason)}${a.method ? ' · by ' + E(a.method) : ''}<br>asked by ${E(C.who(a.requestedBy) || 'staff')} ${C.when(a.requestedAt)}</td>${R(N(a.amount))}
     <td style="text-align:right;white-space:nowrap">${decide ? `<button class="btn primary sm" data-x="adj-ok" data-id="${a.id}">Approve</button> <button class="btn line sm" data-x="adj-no" data-id="${a.id}">Reject</button>` : statusPill('pending', 'Awaiting manager')}</td></tr>`;
-  const reqRow = q => `<tr data-x="req" data-id="${q.id}" style="cursor:pointer"><td><b>${ref.Q(q.id)}</b> · ${E(q.dept)}<div class="small">${E(q.purpose)}</div></td><td class="num">${C.fmtD(q.dateRequired)}</td><td>${reqPill(q.status)}</td>${R(N(q.actualTotal ?? q.estTotal))}</tr>`;
+  const reqRow = q => `<tr data-x="req" data-id="${q.id}" style="cursor:pointer"><td><b>${ref.Q(q.id)}</b> · ${E(q.dept)}<div class="small">${E(q.purpose)}</div></td><td class="num">${C.fmtD(q.dateRequired)}</td><td>${reqPill(q.status, q.trip)}${q.trip ? '<div class="small">Market trip</div>' : ''}</td>${R(N(q.actualTotal ?? q.estTotal))}</tr>`;
   screen('approvals', {
     head: () => C.head('Management', 'Approvals', 'Everything waiting on a manager, and the rules the portal follows.'),
     load: async () => ({ f: await call('finance'), p: await call('policy') }),
     draw: ({ f, p }) => {
-      const reqs = f.requisitions.filter(q => ['pending', 'reviewed'].includes(q.status));
+      const reqs = f.requisitions.filter(q => ['pending', 'reviewed'].includes(q.status) || (q.trip && q.status === 'purchased'));
       const n = f.corporatesToApprove.length + f.adjustments.length + f.quotes.length + reqs.length;
       return `<div class="grid g4">${C.kpi('Waiting on you', 'i-shield', n, n ? 'Items below' : 'All clear')}${C.kpi('Transfers to verify', 'i-naira', f.unverified.length, N(f.unverified.reduce((s, x) => s + x.amount, 0)), true)}
         ${C.kpi('Corporate receivable', 'i-building', N(f.corporates.reduce((s, c) => s + c.balance.owed, 0)), `${N(f.corporates.reduce((s, c) => s + c.balance.overdue, 0))} overdue`, true)}
@@ -528,10 +528,10 @@
         <div class="card"><div class="ch"><div><h3>Corporate accounts to approve</h3><p>Posting is off until you approve</p></div></div>
           ${tbl(['Account', 'Category', ''], f.corporatesToApprove.map(c => `<tr data-x="corp" data-id="${c.id}" style="cursor:pointer"><td><b>${E(c.name)}</b><div class="small">${E(c.organisation)}</div></td><td>${E(c.category)}</td><td style="text-align:right"><span class="btn line sm">Review</span></td></tr>`), 'None waiting.')}</div>
         <div class="card"><div class="ch"><div><h3>Banquet prices to approve</h3><p>Negotiated quotes from the front desk</p></div></div>
-          ${tbl(['Booking', 'Date', 'Quoted'], f.quotes.map(k => `<tr data-x="quote" data-id="${k.id}" style="cursor:pointer"><td><b>C-${k.id}</b> · ${E(k.client)}<div class="small">${E(k.eventType || '')}</div></td><td class="num">${C.fmtD(k.date)} ${E(k.session)}</td>${R(N(k.amount))}</tr>`), 'None waiting.')}</div>
+          ${tbl(['Booking', 'Date', 'Quoted'], f.quotes.map(k => `<tr data-x="quote" data-id="${k.id}" style="cursor:pointer"><td><b>C-${k.id}</b> · ${E(k.client)}<div class="small">${E(k.eventType || '')}</div></td><td class="num">${C.fmtD(k.date)}<div class="small">${E(k.venue || 'Hall')}</div></td>${R(N(k.amount))}</tr>`), 'None waiting.')}</div>
       </div>
       <div class="card" style="margin-top:16px"><div class="ch"><div><h3>Refunds &amp; write-offs</h3><p>Requested by staff</p></div></div>${tbl(['Type', 'Guest', 'Reason', 'Amount', ''], f.adjustments.map(a => adjRow(a, true)), 'None waiting.')}</div>
-      <div class="card" style="margin-top:16px"><div class="ch"><div><h3>Requisitions to approve</h3><p>Kitchen and bar purchases</p></div><a class="btn ghost sm" href="#requisitions">All requisitions →</a></div>${tbl(['Requisition', 'Needed', 'Status', 'Estimate'], reqs.map(reqRow), 'None waiting.')}</div>
+      <div class="card" style="margin-top:16px"><div class="ch"><div><h3>Requisitions to approve</h3><p>Kitchen and bar requests, and market trips to authorise</p></div><a class="btn ghost sm" href="#requisitions">All requisitions →</a></div>${tbl(['Requisition', 'Needed', 'Status', 'Estimate'], reqs.map(reqRow), 'None waiting.')}</div>
       <div class="card" style="margin-top:16px"><div class="ch"><div><h3>Policies</h3><p>Decisions from the client's workflow document. Changes are recorded in the audit log.</p></div></div>
         <form class="form" id="fPol" novalidate>
           <div><label for="poM">Military discount (%)</label><input id="poM" type="number" min="0" max="90" value="${p.discounts.Military}"></div>
@@ -641,98 +641,189 @@
      ===================================================================== */
   const REQ_ST = { pending: ['Waiting for review', 'pending'], reviewed: ['Reviewed · needs approval', 'confirmed'], approved: ['Approved · to buy', 'preparing'], rejected: ['Rejected', 'cancelled'],
     returned: ['Returned for changes', 'pending'], purchased: ['Bought · to receive', 'preparing'], received: ['Received · to record', 'served'], recorded: ['Recorded by Accounts', 'checked-out'] };
-  const reqPill = st => statusPill(st, (REQ_ST[st] || [st])[0], (REQ_ST[st] || [])[1]);
-  let reqFilter = 'open';
+  const reqLabel = (st, trip) => trip && st === 'purchased' ? 'Bought · needs authorising' : (REQ_ST[st] || [st])[0];
+  const reqPill = (st, trip) => statusPill(st, reqLabel(st, trip), (REQ_ST[st] || [])[1]);
+  const rate = (amt, qty) => qty > 0 ? amt / qty : 0;
+  let reqFilter = 'open', spendRange = 'month', spendDept = '';
+  const spendDates = () => {
+    const t = today(), d = new Date(t + 'T12:00:00'), iso = x => x.toISOString().slice(0, 10);
+    if (spendRange === 'week') { const m = new Date(d); m.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return [iso(m), t]; }
+    if (spendRange === '30') return [C.addDays(t, -29), t];
+    if (spendRange === 'last') { const a = new Date(d.getFullYear(), d.getMonth() - 1, 1, 12), z = new Date(d.getFullYear(), d.getMonth(), 0, 12); return [iso(a), iso(z)]; }
+    return [t.slice(0, 8) + '01', t];
+  };
   screen('requisitions', {
     head: () => C.head('Purchasing', 'Requisitions', {
-      Kitchen: 'Ask for food and kitchen supplies. The kitchen reviews, a manager approves, then the kitchen buys and records what was spent.',
+      Restaurant: 'Ask before buying, or record a market trip afterwards with what you paid (NAF Form S5009). A manager approves or authorises it. Spending shows what the kitchen spends each week.',
       Bar: 'Ask for drinks and bar supplies. The bar supervisor reviews, a manager approves, then the supply officer buys them.',
       'Supply officer': 'Buy approved bar requests, upload the receipts, then receive the goods into stock.',
       Accounts: 'Record the spending on purchases once the items are received.' }[C.role] || 'Kitchen and bar purchase requests through review, approval, purchase, receiving and accounts.',
-      isRole('Kitchen', 'Bar', 'Manager') ? `<button class="btn primary" data-x="req-new"><svg class="i"><use href="#i-plus"/></svg>New requisition</button>` : ''),
-    load: () => call('requisitions'),
-    draw: list => {
+      isRole('Kitchen', 'Restaurant', 'Bar', 'Manager') ? `<button class="btn line" data-x="req-trip"><svg class="i"><use href="#i-cart"/></svg>Record market trip</button> <button class="btn primary" data-x="req-new"><svg class="i"><use href="#i-plus"/></svg>New requisition</button>` : ''),
+    load: async () => {
+      const list = await call('requisitions');
+      if (reqFilter !== 'spend') return { list };
+      const [from, to] = spendDates();
+      return { list, spend: await call('reqSpend', { from, to, dept: spendDept }) };
+    },
+    draw: ({ list, spend }) => {
       const open = list.filter(q => !['recorded', 'rejected'].includes(q.status)), shown = reqFilter === 'open' ? open : list;
-      return `<div class="toolbar"><div class="chips"><button class="chip${reqFilter === 'open' ? ' on' : ''}" data-x="rq-f" data-f="open">Open<span>${open.length}</span></button><button class="chip${reqFilter === 'all' ? ' on' : ''}" data-x="rq-f" data-f="all">All<span>${list.length}</span></button></div></div>
-        <div class="card">${tbl(['Requisition', 'Needed', 'Status', 'Amount'], shown.map(reqRow), 'No requisitions.')}</div>`;
+      const chips = `<div class="toolbar"><div class="chips"><button class="chip${reqFilter === 'open' ? ' on' : ''}" data-x="rq-f" data-f="open">Open<span>${open.length}</span></button><button class="chip${reqFilter === 'all' ? ' on' : ''}" data-x="rq-f" data-f="all">All<span>${list.length}</span></button>
+        <button class="chip${reqFilter === 'spend' ? ' on' : ''}" data-x="rq-f" data-f="spend">Spending</button></div></div>`;
+      if (reqFilter !== 'spend' || !spend) return chips + `<div class="card">${tbl(['Requisition', 'Date', 'Status', 'Amount'], shown.map(reqRow), 'No requisitions.')}</div>`;
+      return chips + spendView(spend);
     },
   });
-  function reqForm(q) {
-    const lines = q ? q.items.map(i => ({ name: i.name, unit: i.unit, qty: i.qty, estCost: i.estCost, stockItemId: i.stockItemId })) : [{ name: '', unit: 'pcs', qty: 1, estCost: 0 }];
+  function spendView(d) {
+    const total = d.trips.reduce((a, t) => a + (t.actualTotal || 0), 0), n = d.trips.length;
+    const ranges = [['week', 'This week'], ['month', 'This month'], ['last', 'Last month'], ['30', 'Last 30 days']];
+    const chg = i => { if (i.prevRate == null || !i.prevRate) return '<span class="small muted">—</span>'; const p = (i.lastRate - i.prevRate) / i.prevRate * 100;
+      return `<span style="color:${p > 0 ? 'var(--bad)' : 'var(--ok)'};font-weight:600">${p > 0 ? '▲' : '▼'} ${Math.abs(p).toFixed(0)}%</span><div class="small">was ${N(i.prevRate)}</div>`; };
+    return `<div class="toolbar" style="margin-top:-6px"><div class="chips">${ranges.map(([k, l]) => `<button class="chip${spendRange === k ? ' on' : ''}" data-x="rq-r" data-r="${k}">${l}</button>`).join('')}</div>
+        ${isRole('Manager', 'Accounts') ? `<div class="chips">${[['', 'Kitchen & bar'], ['Kitchen', 'Kitchen'], ['Bar', 'Bar']].map(([k, l]) => `<button class="chip${spendDept === k ? ' on' : ''}" data-x="rq-d" data-d="${k}">${l}</button>`).join('')}</div>` : ''}
+        <button class="btn line sm" data-x="rq-print"><svg class="i"><use href="#i-print"/></svg>Print report</button></div>
+      <p class="hint" style="margin:0 0 12px">${fullD(d.from)} to ${fullD(d.to)} · ${d.depts.join(' and ')} · each purchase counts from the day it was bought</p>
+      <div class="grid g4">${C.kpi('Spent', 'i-naira', N(total), `${d.depts.join(' & ')} purchases`, true)}${C.kpi('Market trips', 'i-cart', n, n ? `${(n / Math.max(1, d.weeks.length)).toFixed(1)} a week on average` : 'None in this period', true)}
+        ${C.kpi('Average a trip', 'i-wallet', N(n ? total / n : 0), 'Per purchase', true)}${C.kpi('Prices up', 'i-alert', d.items.filter(i => i.prevRate && i.lastRate > i.prevRate).length, 'Items dearer than last time', true)}</div>
+      <div class="grid spend-g" style="margin-top:16px;align-items:start">
+        <div class="card"><div class="ch"><div><h3>By week</h3><p>Weeks start on Monday</p></div></div>${tbl(['Week of', 'Trips', 'Spent'], d.weeks.map(w => `<tr><td>${fullD(w.week)}</td><td class="num">${w.trips}</td>${R(`<b>${N(w.spent)}</b>`)}</tr>`), 'No purchases.')}</div>
+        <div class="card"><div class="ch"><div><h3>Trips</h3><p>Tap one to see the items</p></div></div>${tbl(['Date', 'Market / supplier', 'Amount'], d.trips.map(t => `<tr data-x="req" data-id="${t.id}" style="cursor:pointer"><td>${C.fmtD(t.purchasedAt.slice(0, 10))}<div class="small">${ref.Q(t.id)} · ${E(t.dept)}</div></td>
+          <td>${E(t.supplier || '—')}<div class="small">${pl(t.items, 'item')} · ${E(C.who(t.purchasedBy) || 'staff')}${t.status === 'purchased' && t.trip ? ' · needs authorising' : ''}</div></td>${R(`<b>${N(t.actualTotal)}</b>`)}</tr>`), 'No purchases.')}</div></div>
+      <div class="card" style="margin-top:16px"><div class="ch"><div><h3>Items and prices</h3><p>What was bought, and how the price changed since the time before</p></div></div>
+        ${tbl(['Item', 'Bought', 'Spent', 'Last price', 'Change', 'Range'], d.items.map(i => `<tr><td><b>${E(i.name)}</b><div class="small">${pl(i.times, 'purchase')}</div></td><td class="num">${+i.qty.toFixed(3)} ${E(i.unit)}</td>${R(`<b>${N(i.spent)}</b>`)}
+          <td class="num">${N(i.lastRate)}<div class="small">per ${E(i.unit)} · ${C.fmtD(i.lastDate)}</div></td><td class="num">${chg(i)}</td><td class="num small">${i.minRate === i.maxRate ? N(i.minRate) : `${N(i.minRate)} – ${N(i.maxRate)}`}</td></tr>`), 'No items bought in this period.')}</div>`;
+  }
+  function printSpend() {
+    const d = (cache.requisitions || {}).spend; if (!d) return;
+    const total = d.trips.reduce((a, t) => a + (t.actualTotal || 0), 0);
+    const changes = d.items.filter(i => i.prevRate).map(i => `${E(i.name)} ${money(i.prevRate)} → ${money(i.lastRate)} per ${E(i.unit)}`);
+    printDoc({ title: 'Purchases report', no: `${fullD(d.from)} – ${fullD(d.to)}`, to: { label: 'Department', name: d.depts.join(' & '), lines: [pl(d.trips.length, 'purchase')] },
+      meta: [['From', fullD(d.from)], ['To', fullD(d.to)]],
+      cols: [['Date'], ['Ref'], ['Market / supplier'], ['Bought by'], ['Amount', 'r']],
+      rows: d.trips.slice().reverse().map(t => [fullD(t.purchasedAt.slice(0, 10)), ref.Q(t.id), E(t.supplier || '—') + `<small>${pl(t.items, 'item')}</small>`, E(C.who(t.purchasedBy) || 'staff'), money(t.actualTotal)]),
+      totals: [...d.weeks.slice().reverse().map(w => [`Week of ${fullD(w.week)}`, money(w.spent)]), ['Total spent', money(total), true]],
+      note: `<b>Price changes:</b> ${changes.length ? changes.join('; ') : 'none in this period.'}`,
+      foot: 'Kitchen and bar purchases from the NAF Club staff portal.' });
+  }
+  function printReq(q) {
+    const bought = q.items.some(i => i.boughtQty != null);
+    const rows = q.items.map((i, k) => { const qty = bought ? (i.boughtQty ?? 0) : i.qty, amt = bought ? (i.actualCost ?? 0) : i.estCost;
+      return [String(k + 1), `<b>${E(i.name)}</b>`, `${+(+qty).toFixed(3)} ${E(i.unit)}`, money(rate(amt, qty)), money(amt)]; });
+    const total = q.actualTotal ?? q.estTotal;
+    printDoc({ title: 'Store requisition form', no: `NAF Form S5009 · ${ref.Q(q.id)}`, status: [reqLabel(q.status, q.trip), { rejected: 'bad', recorded: 'ok', received: 'ok', returned: 'warn', pending: 'warn' }[q.status] || 'info'],
+      to: { label: 'Department', name: `${q.dept} store`, lines: [q.supplier ? `Bought at: ${q.supplier}` : '', q.trip ? 'Recorded after the market trip' : ''] },
+      dateLabel: bought ? 'Date bought' : 'Date required', date: fullD(bought && q.purchasedAt ? q.purchasedAt.slice(0, 10) : q.dateRequired),
+      meta: [['Requested by', C.who(q.requestedBy) || ''], ['Bought by', C.who(q.purchasedBy) || '']],
+      cols: [['S/No'], ['Description of items'], ['Qty', 'r'], ['Rate', 'r'], ['Amount', 'r']], rows,
+      totals: [[bought ? 'Total spent' : 'Estimated total', money(total), true]],
+      note: `<b>Reason(s) for request:</b> ${E(q.purpose)}${q.note ? `<br><b>Note:</b> ${E(q.note)}` : ''}`,
+      sign: [`Received by: ${C.who(q.receivedBy) || ''}`, `Authorized by: ${C.who(q.approvedBy) || ''}`],
+      foot: 'NAF Form S5009 · Store requisition, printed from the NAF Club staff portal.' });
+  }
+  function reqForm(q, asTrip) {
+    const lines = q ? q.items.map(i => ({ name: i.name, unit: i.unit, qty: i.qty, rate: +rate(i.estCost, i.qty).toFixed(2), stockItemId: i.stockItemId })) : [{ name: '', unit: 'pcs', qty: 1, rate: 0 }];
     const store = q ? q.dept : C.role === 'Bar' ? 'Bar' : 'Kitchen';
-    C.openModal(q ? `Edit ${ref.Q(q.id)}` : 'New requisition', `<form class="form" id="fRq" novalidate>
+    const trip = q ? q.trip : !!asTrip;
+    C.openModal(q ? `Edit ${ref.Q(q.id)}` : trip ? 'Record a market trip' : 'New requisition', `<form class="form" id="fRq" novalidate>
+      <p class="full hint" style="margin:0">${trip ? 'Fill this in after buying, with what you actually paid. A manager authorises it and the items go into the store.' : 'Ask before buying. A manager approves it, then the items are bought.'} It matches NAF Form S5009.</p>
       ${C.role === 'Manager' && !q ? `<div><label for="rqD">Department</label><select id="rqD">${C.opt(['Kitchen', 'Bar'], 'Kitchen')}</select></div>` : ''}
-      <div${C.role === 'Manager' && !q ? '' : ' class="full"'}><label for="rqN">Date required</label><input id="rqN" type="date" value="${q ? q.dateRequired : C.addDays(today(), 1)}" min="${today()}"></div>
-      <div class="full"><label for="rqP">Purpose</label><input id="rqP" value="${E(q ? q.purpose : '')}" placeholder="e.g. Weekend banquet, weekly restock"></div>
+      <div${C.role === 'Manager' && !q ? '' : ' class="full"'}><label for="rqN">${trip ? 'Date bought' : 'Date required'}</label><input id="rqN" type="date" value="${q ? q.dateRequired : trip ? today() : C.addDays(today(), 1)}" ${trip ? `max="${today()}" min="${C.addDays(today(), -30)}"` : `min="${today()}"`}></div>
+      ${trip ? `<div><label for="rqS">Market or shop</label><input id="rqS" value="${E(q ? q.supplier : '')}" placeholder="e.g. Kaduna Central Market"></div>
+        <div><label>Receipt photo <span class="muted">(if you got one)</span></label><label class="btn line" style="display:inline-flex;gap:8px;cursor:pointer"><svg class="i"><use href="#i-camera"/></svg><span id="rqRL">${q && q.hasReceipt ? 'Receipt attached ✓' : 'Attach receipt'}</span><input id="rqR" type="file" accept="image/*,application/pdf" capture="environment" hidden></label></div>` : ''}
+      <div class="full"><label for="rqP">Reason for request</label><input id="rqP" value="${E(q ? q.purpose : '')}" placeholder="e.g. Weekly foodstuff, weekend banquet"></div>
       <div class="full"><label>Items</label><div id="rqL"></div><button type="button" class="btn line sm" id="rqAdd"><svg class="i"><use href="#i-plus"/></svg>Add item</button>
         <datalist id="rqSL"></datalist></div>
-      <div class="full"><div class="total"><span class="muted">Estimated total</span><b id="rqT">₦0</b></div><p class="err" id="rqE"></p></div>
-      <div class="full m-foot"><button type="button" class="btn ghost" data-close>Cancel</button><button class="btn primary">${q ? 'Resubmit' : 'Submit requisition'}</button></div></form>`, async () => {
-      const draw = () => { C.$('rqL').innerHTML = lines.map((l, i) => `<div class="rq-line" data-i="${i}" style="display:grid;grid-template-columns:1.8fr .8fr .7fr 1fr auto;gap:8px;align-items:end;margin-bottom:8px">
-          <div><label>Item</label><input data-k="name" list="rqSL" value="${E(l.name)}"></div><div><label>Unit</label><input data-k="unit" value="${E(l.unit)}"></div>
-          <div><label>Qty</label><input data-k="qty" type="number" min="0" step="any" value="${l.qty}"></div><div><label>Est. cost (₦, line)</label><input data-k="estCost" type="number" min="0" step="100" value="${l.estCost}"></div>
-          <button type="button" class="btn ghost sm" data-del="${i}" ${lines.length === 1 ? 'disabled' : ''}>✕</button></div>`).join(''); tot(); };
-      const read = () => C.$$('.rq-line').forEach(row => { const l = lines[+row.dataset.i]; C.$$('[data-k]', row).forEach(x => l[x.dataset.k] = ['qty', 'estCost'].includes(x.dataset.k) ? +x.value : x.value); });
-      const tot = () => { C.$('rqT').textContent = N(lines.reduce((s, l) => s + (+l.estCost || 0), 0)); };
-      C.$('rqL').addEventListener('input', () => { read(); tot(); });
+      <div class="full"><div class="total"><span class="muted">${trip ? 'Total spent' : 'Estimated total'}</span><b id="rqT">₦0</b></div><p class="err" id="rqE"></p></div>
+      <div class="full m-foot"><button type="button" class="btn ghost" data-close>Cancel</button><button class="btn primary">${q ? 'Resubmit' : trip ? 'Send for authorising' : 'Submit requisition'}</button></div></form>`, async () => {
+      let prices = {};
+      const hint = l => { const p = prices[(l.name || '').trim().toLowerCase()]; return p ? `Last paid ${N(p.rate)} per ${E(p.unit)} · ${C.fmtD(p.date)}` : ''; };
+      const draw = () => { C.$('rqL').innerHTML = lines.map((l, i) => `<div class="rq-line" data-i="${i}">
+          <div class="rq-n"><label>Item</label><input data-k="name" list="rqSL" value="${E(l.name)}" placeholder="e.g. Rice"><p class="small muted" data-h>${hint(l)}</p></div>
+          <div><label>Unit</label><input data-k="unit" value="${E(l.unit)}" placeholder="bag, kg, pcs"></div>
+          <div><label>Qty</label><input data-k="qty" type="number" min="0" step="any" value="${l.qty}"></div>
+          <div><label>Rate (₦)</label><input data-k="rate" type="number" min="0" step="any" value="${l.rate || ''}" placeholder="each"></div>
+          <div class="rq-a"><label>Amount</label><b data-a>${N((+l.qty || 0) * (+l.rate || 0))}</b></div>
+          <button type="button" class="btn ghost sm" data-del="${i}" aria-label="Remove item" ${lines.length === 1 ? 'disabled' : ''}>✕</button></div>`).join(''); tot(); };
+      const read = () => C.$$('.rq-line').forEach(row => { const l = lines[+row.dataset.i]; C.$$('[data-k]', row).forEach(x => l[x.dataset.k] = ['qty', 'rate'].includes(x.dataset.k) ? +x.value : x.value); });
+      const tot = () => { C.$('rqT').textContent = N(lines.reduce((s, l) => s + (+l.qty || 0) * (+l.rate || 0), 0)); };
+      C.$('rqL').addEventListener('input', e => { read(); const row = e.target.closest('.rq-line'); if (!row) return; const l = lines[+row.dataset.i];
+        row.querySelector('[data-a]').textContent = N((+l.qty || 0) * (+l.rate || 0)); row.querySelector('[data-h]').innerHTML = hint(l); tot(); });
+      C.$('rqL').addEventListener('change', e => { if (e.target.dataset.k !== 'name') return; read(); const row = e.target.closest('.rq-line'), l = lines[+row.dataset.i], p = prices[l.name.trim().toLowerCase()];
+        if (p && !l.rate) { l.rate = p.rate; if (!l.unit || l.unit === 'pcs') l.unit = p.unit; draw(); } });
       C.$('rqL').addEventListener('click', e => { const d = e.target.closest('[data-del]'); if (d) { read(); lines.splice(+d.dataset.del, 1); draw(); } });
-      C.$('rqAdd').addEventListener('click', () => { read(); lines.push({ name: '', unit: 'pcs', qty: 1, estCost: 0 }); draw(); });
+      C.$('rqAdd').addEventListener('click', () => { read(); lines.push({ name: '', unit: 'pcs', qty: 1, rate: 0 }); draw(); C.$$('.rq-line [data-k="name"]').pop().focus(); });
+      let receipt = null;
+      C.$('rqR') && C.$('rqR').addEventListener('change', async () => { try { receipt = await readFile(C.$('rqR').files[0]); C.$('rqRL').textContent = 'Receipt attached ✓'; } catch (x) { err('rqE')(x.message); } });
       draw();
-      try { const st = await call('stock'); C.$('rqSL').innerHTML = st.items.filter(i => i.store === (C.$('rqD') ? C.$('rqD').value : store)).map(i => `<option value="${E(i.name)}">`).join(''); } catch (_) {}
+      const dept = () => C.$('rqD') ? C.$('rqD').value : store;
+      const loadLists = async () => {
+        try { const [st, pr] = await Promise.all([call('stock').catch(() => ({ items: [] })), call('reqPrices', { dept: dept() }).catch(() => [])]);
+          prices = Object.fromEntries(pr.map(p => [p.name.trim().toLowerCase(), p]));
+          const names = [...new Set([...st.items.filter(i => i.store === dept()).map(i => i.name), ...pr.map(p => p.name)])].sort();
+          C.$('rqSL').innerHTML = names.map(n => `<option value="${E(n)}">`).join(''); C.$$('.rq-line').forEach(row => { row.querySelector('[data-h]').innerHTML = hint(lines[+row.dataset.i]); });
+        } catch (_) {} };
+      loadLists(); C.$('rqD') && C.$('rqD').addEventListener('change', loadLists);
       C.$('fRq').addEventListener('submit', async e => {
         e.preventDefault(); read();
-        const items = lines.filter(l => l.name.trim()).map(l => ({ name: l.name.trim(), unit: l.unit.trim() || 'pcs', qty: +l.qty, estCost: +l.estCost || 0 }));
+        const items = lines.filter(l => l.name.trim()).map(l => ({ name: l.name.trim(), unit: l.unit.trim() || 'pcs', qty: +l.qty, estCost: Math.round((+l.qty || 0) * (+l.rate || 0) * 100) / 100 }));
         if (!items.length || items.some(i => !(i.qty > 0))) return err('rqE')('Add each item with a quantity.');
-        if (!C.$('rqP').value.trim()) return err('rqE')('Say what the items are for.');
-        let saved; try { saved = await busy(e.submitter, () => call('saveRequisition', { id: q && q.id, dept: C.$('rqD') ? C.$('rqD').value : store, purpose: C.$('rqP').value.trim(), dateRequired: C.$('rqN').value, items })); }
+        if (trip && items.some(i => !(i.estCost > 0))) return err('rqE')('Enter the rate you paid for each item.');
+        if (!C.$('rqP').value.trim()) return err('rqE')('Give the reason for the request.');
+        if (trip && !C.$('rqS').value.trim()) return err('rqE')('Enter the market or shop.');
+        const body = { id: q && q.id, dept: dept(), purpose: C.$('rqP').value.trim(), dateRequired: C.$('rqN').value, items };
+        if (trip) Object.assign(body, { trip: true, supplier: C.$('rqS').value.trim(), receipt });
+        let saved; try { saved = await busy(e.submitter, () => call('saveRequisition', body)); }
         catch (x) { return err('rqE')(C.friendly(x)); }
-        C.closeModal(); C.toast(`${ref.Q(saved.id)} sent for review`); refresh();
+        C.closeModal(); C.toast(trip ? `${ref.Q(saved.id)} sent to a manager to authorise` : `${ref.Q(saved.id)} sent for review`); refresh();
       });
     });
   }
   async function reqDetail(id) {
-    const q = (cache.requisitions || []).find(x => x.id === id) || ((cache.approvals || {}).f || {}).requisitions && null;
+    const q = ((cache.requisitions || {}).list || []).find(x => x.id === id);
     let req = q && q.items ? q : null;
     if (!req) { try { req = (await call('requisitions')).find(x => x.id === id); } catch (e) { return C.toast(C.friendly(e), true); } }
     if (!req) return C.toast('That requisition is not visible to your role', true);
-    const r = C.role, st = req.status, mine = r === req.dept || r === 'Manager';
+    const r = C.role === 'Restaurant' ? 'Kitchen' : C.role, st = req.status, mine = r === req.dept || r === 'Manager';   // restaurant staff run the kitchen
     const can = {
       edit: ['pending', 'returned'].includes(st) && (r === 'Manager' || r === req.dept),
       review: st === 'pending' && mine,
-      approve: ['pending', 'reviewed'].includes(st) && r === 'Manager',
-      ret: ['pending', 'reviewed', 'approved'].includes(st) && mine,
+      approve: (req.trip ? st === 'purchased' : ['pending', 'reviewed'].includes(st)) && r === 'Manager',
+      ret: req.trip ? st === 'purchased' && r === 'Manager' : ['pending', 'reviewed', 'approved'].includes(st) && mine,
       buy: st === 'approved' && (r === 'Manager' || (req.dept === 'Kitchen' ? r === 'Kitchen' : r === 'Supply officer')),
-      receive: st === 'purchased' && isRole('Manager', 'Supply officer'),
+      receive: st === 'purchased' && !req.trip && isRole('Manager', 'Supply officer'),
       record: st === 'received' && isRole('Manager', 'Accounts'),
     };
     const step = (label, by, at) => by ? `${label} by <b>${E(C.who(by) || 'staff')}</b>${at ? ' · ' + C.when(at) : ''}` : '';
     let officers = [];
     if (can.approve && req.dept === 'Bar') { try { officers = (await C.DB.listStaff()).filter(s => s.role === 'Supply officer' && s.active); } catch (_) {} }
-    const mode = can.buy ? 'buy' : can.receive ? 'receive' : can.approve ? 'approve' : '';
-    C.openModal(`${ref.Q(req.id)} · ${req.dept}`, `<dl class="dl"><dt>Status</dt><dd>${reqPill(st)}</dd><dt>Purpose</dt><dd>${E(req.purpose)}</dd><dt>Needed</dt><dd>${C.fmtLong(req.dateRequired)}</dd>
+    const mode = can.buy ? 'buy' : can.receive ? 'receive' : can.approve && !req.trip ? 'approve' : '';
+    C.openModal(`${ref.Q(req.id)} · ${req.dept}${req.trip ? ' · market trip' : ''}`, `<dl class="dl"><dt>Status</dt><dd>${reqPill(st, req.trip)}</dd><dt>Reason</dt><dd>${E(req.purpose)}</dd><dt>${req.trip ? 'Bought on' : 'Needed'}</dt><dd>${C.fmtLong(req.dateRequired)}</dd>
         ${req.note ? `<dt>Note</dt><dd>${E(req.note)}</dd>` : ''}${req.supplier ? `<dt>Supplier</dt><dd>${E(req.supplier)}</dd>` : ''}${req.receiveNote ? `<dt>Received</dt><dd>${E(req.receiveNote)}</dd>` : ''}
         ${req.assignedTo ? `<dt>Supply officer</dt><dd>${E(C.who(req.assignedTo))}</dd>` : ''}
-        <dt>Trail</dt><dd class="small">${[step('Requested', req.requestedBy, req.createdAt), step('Reviewed', req.reviewedBy, req.reviewedAt), step('Approved', req.approvedBy, req.approvedAt),
+        <dt>Trail</dt><dd class="small">${[step(req.trip ? 'Recorded' : 'Requested', req.requestedBy, req.createdAt), step('Reviewed', req.reviewedBy, req.reviewedAt), step(req.trip ? 'Authorised' : 'Approved', req.approvedBy, req.approvedAt),
           step('Bought', req.purchasedBy, req.purchasedAt), step('Received', req.receivedBy, req.receivedAt), step('Recorded', req.recordedBy, req.recordedAt)].filter(Boolean).join('<br>')}</dd></dl>
-      <form class="form" id="fRqA" novalidate style="margin-top:12px"><div class="full">${tbl(['Item', 'Requested', 'Est. cost', 'Approved', 'Bought', 'Actual cost', 'Received'], req.items.map(i => `<tr><td><b>${E(i.name)}</b><div class="small">${E(i.unit)}</div></td>
-        <td class="num">${i.qty}</td>${R(N(i.estCost))}
+      <form class="form" id="fRqA" novalidate style="margin-top:12px"><div class="full">${tbl(req.trip ? ['Item', 'Qty', 'Rate', 'Amount', 'Received'] : ['Item', 'Requested', 'Est. rate', 'Approved', 'Bought', 'Rate paid', 'Amount', 'Received'], req.items.map(i => req.trip ? `<tr><td><b>${E(i.name)}</b><div class="small">${E(i.unit)}</div></td>
+        <td class="num">${i.boughtQty ?? i.qty}</td>${R(N(rate(i.actualCost ?? i.estCost, i.boughtQty ?? i.qty)))}${R(`<b>${N(i.actualCost ?? i.estCost)}</b>`)}<td class="num">${i.receivedQty ?? '—'}</td></tr>` : `<tr><td><b>${E(i.name)}</b><div class="small">${E(i.unit)}</div></td>
+        <td class="num">${i.qty}</td>${R(N(rate(i.estCost, i.qty)))}
         <td class="num">${mode === 'approve' ? `<input class="inp" style="width:80px" type="number" min="0" step="any" data-l="${i.id}" data-k="approvedQty" value="${i.qty}">` : i.approvedQty ?? '—'}</td>
         <td class="num">${mode === 'buy' ? `<input class="inp" style="width:80px" type="number" min="0" step="any" data-l="${i.id}" data-k="boughtQty" value="${i.approvedQty ?? i.qty}">` : i.boughtQty ?? '—'}</td>
-        <td class="num">${mode === 'buy' ? `<input class="inp" style="width:110px" type="number" min="0" step="50" data-l="${i.id}" data-k="actualCost" value="${i.estCost}">` : i.actualCost == null ? '—' : N(i.actualCost)}</td>
+        <td class="num">${mode === 'buy' ? `<input class="inp" style="width:100px" type="number" min="0" step="any" data-l="${i.id}" data-k="rate" value="${+rate(i.estCost, i.qty).toFixed(2)}">` : i.actualCost == null ? '—' : N(rate(i.actualCost, i.boughtQty))}</td>
+        <td class="num">${mode === 'buy' ? `<b data-amt="${i.id}">${N(rate(i.estCost, i.qty) * (i.approvedQty ?? i.qty))}</b>` : i.actualCost == null ? '—' : `<b>${N(i.actualCost)}</b>`}</td>
         <td class="num">${mode === 'receive' ? `<input class="inp" style="width:80px" type="number" min="0" step="any" data-l="${i.id}" data-k="receivedQty" value="${i.boughtQty}">` : i.receivedQty ?? '—'}</td></tr>`))}</div>
         ${mode === 'approve' && req.dept === 'Bar' ? `<div><label for="rqO">Supply officer</label><select id="rqO"><option value="">Any supply officer</option>${officers.map(o => `<option value="${o.userId}">${E(o.name)}</option>`).join('')}</select></div>` : ''}
         ${mode === 'buy' ? `<div><label for="rqS">Supplier</label><input id="rqS" placeholder="Market / supplier name"></div>
           <div><label>Receipt photo</label><label class="btn line" style="display:inline-flex;gap:8px;cursor:pointer"><svg class="i"><use href="#i-camera"/></svg><span id="rqRL">Attach receipt</span><input id="rqR" type="file" accept="image/*,application/pdf" capture="environment" hidden></label></div>` : ''}
         ${mode || can.ret || can.record ? `<div class="full"><label for="rqNo">Note</label><input id="rqNo" placeholder="${can.ret ? 'Needed if you return or reject' : 'Optional'}"></div>` : ''}
         ${can.record ? `<div><label for="rqM">Paid by</label><select id="rqM">${C.opt(C.METHODS, 'Cash')}</select></div>` : ''}
+        ${req.trip || req.actualTotal != null ? `<div class="full"><div class="total"><span class="muted">Total spent</span><b>${N(req.actualTotal ?? req.estTotal)}</b></div></div>` : ''}
         <div class="full"><p class="err" id="rqAE"></p></div></form>
       <div class="m-foot">
-        ${req.hasReceipt ? '<button class="btn ghost left" id="rqV">View receipt</button>' : ''}
+        <button class="btn ghost left" id="rqPr"><svg class="i"><use href="#i-print"/></svg>Print form</button>
+        ${req.hasReceipt ? '<button class="btn ghost" id="rqV">View receipt</button>' : ''}
         ${can.edit ? '<button class="btn ghost" id="rqEd">Edit</button>' : ''}
         ${can.ret ? '<button class="btn line" data-step="return">Return</button>' : ''}
         ${can.approve ? '<button class="btn danger" data-step="reject">Reject</button>' : ''}
         ${can.review ? '<button class="btn line" data-step="review">Mark reviewed</button>' : ''}
-        ${can.approve ? '<button class="btn primary" data-step="approve">Approve</button>' : ''}
+        ${can.approve ? `<button class="btn primary" data-step="approve">${req.trip ? 'Authorise' : 'Approve'}</button>` : ''}
         ${can.buy ? '<button class="btn primary" data-step="purchase">Record purchase</button>' : ''}
         ${can.receive ? '<button class="btn primary" data-step="receive">Receive into stock</button>' : ''}
         ${can.record ? '<button class="btn primary" data-step="record">Record expense</button>' : ''}
@@ -741,16 +832,21 @@
       C.$('rqR') && C.$('rqR').addEventListener('change', async () => { try { receipt = await readFile(C.$('rqR').files[0]); C.$('rqRL').textContent = 'Receipt attached ✓'; } catch (x) { err('rqAE')(x.message); } });
       C.$('rqV') && C.$('rqV').addEventListener('click', async () => { try { showFile(`Receipt · ${ref.Q(req.id)}`, (await call('receipt', { id: req.id })).file); } catch (x) { C.toast(C.friendly(x), true); } });
       C.$('rqEd') && C.$('rqEd').addEventListener('click', () => reqForm(req));
+      C.$('rqPr').addEventListener('click', () => printReq(req));
+      const fA = C.$('fRqA');
+      fA && fA.addEventListener('input', e => { const id = e.target.dataset.l; if (!id || mode !== 'buy') return;
+        const g = k => +((C.$$(`[data-l="${id}"][data-k="${k}"]`, b)[0] || {}).value || 0); const a = b.querySelector(`[data-amt="${id}"]`); if (a) a.textContent = N(g('boughtQty') * g('rate')); });
       C.$$('[data-step]', b).forEach(x => x.addEventListener('click', async () => {
         const s = x.dataset.step, lines = {};
         C.$$('[data-l]', b).forEach(inp => { (lines[inp.dataset.l] = lines[inp.dataset.l] || {})[inp.dataset.k] = inp.value === '' ? null : +inp.value; });
+        Object.values(lines).forEach(l => { if ('rate' in l) { l.actualCost = l.rate == null || l.boughtQty == null ? null : Math.round(l.rate * l.boughtQty * 100) / 100; delete l.rate; } });
         const body = { id: req.id, step: s, note: C.$('rqNo') ? C.$('rqNo').value.trim() : '', lines };
         if (s === 'approve' && C.$('rqO')) body.assignedTo = +C.$('rqO').value || null;
         if (s === 'purchase') { body.supplier = C.$('rqS').value.trim(); body.receipt = receipt; if (!body.supplier) return err('rqAE')('Enter the supplier.'); if (!receipt) return err('rqAE')('Attach a photo of the receipt.'); }
         if (s === 'record') body.method = C.$('rqM').value;
         if (['return', 'reject'].includes(s) && !body.note) return err('rqAE')('Write a note saying why.');
         let saved; try { saved = await busy(x, () => call('reqAction', body)); } catch (e2) { return err('rqAE')(C.friendly(e2)); }
-        C.closeModal(); C.toast(`${ref.Q(saved.id)}: ${REQ_ST[saved.status][0].toLowerCase()}`); refresh();
+        C.closeModal(); C.toast(`${ref.Q(saved.id)}: ${reqLabel(saved.status, saved.trip).toLowerCase()}`); refresh();
       }));
     });
   }
@@ -761,7 +857,7 @@
   let stockStore = null;
   screen('stock', {
     head: () => C.head('Store', 'Stock', 'What is in the kitchen and bar stores. Purchases add stock when received; bar sales take drinks out automatically once linked to the menu.',
-      isRole('Manager', 'Supply officer', 'Kitchen', 'Bar') ? `<button class="btn primary" data-x="stk-new"><svg class="i"><use href="#i-plus"/></svg>Add item</button>` : ''),
+      isRole('Manager', 'Supply officer', 'Kitchen', 'Restaurant', 'Bar') ? `<button class="btn primary" data-x="stk-new"><svg class="i"><use href="#i-plus"/></svg>Add item</button>` : ''),
     load: () => call('stock'),
     draw: d => {
       stockStore = d.stores.includes(stockStore) ? stockStore : d.stores[0];
@@ -772,7 +868,7 @@
         ${low.length ? `<div class="card problem" style="margin-bottom:16px"><svg class="i"><use href="#i-alert"/></svg><div><b>${pl(low.length, 'item')} at or below the reorder level</b><p>${low.map(i => E(i.name)).join(', ')}</p></div></div>` : ''}
         <div class="card">${tbl(['Item', 'In stock', 'Reorder at', ''], items.map(i => `<tr${i.active ? '' : ' style="opacity:.55"'}><td><b>${E(i.name)}</b></td>
           <td class="num"${i.qty <= i.reorder ? ' style="color:var(--bad)"' : ''}><b>${+i.qty.toFixed(3)}</b> ${E(i.unit)}</td><td class="num">${i.reorder} ${E(i.unit)}</td>
-          <td style="text-align:right;white-space:nowrap">${isRole('Manager', 'Supply officer', 'Kitchen', 'Bar') ? `<button class="btn line sm" data-x="stk-issue" data-id="${i.id}">Issue</button> <button class="btn ghost sm" data-x="stk-adj" data-id="${i.id}">Count</button>` : ''}</td></tr>`), `No items in the ${stockStore} store yet. Items are added when a purchase is received, or with Add item.`)}</div>
+          <td style="text-align:right;white-space:nowrap">${isRole('Manager', 'Supply officer', 'Kitchen', 'Restaurant', 'Bar') ? `<button class="btn line sm" data-x="stk-issue" data-id="${i.id}">Issue</button> <button class="btn ghost sm" data-x="stk-adj" data-id="${i.id}">Count</button>` : ''}</td></tr>`), `No items in the ${stockStore} store yet. Items are added when a purchase is received, or with Add item.`)}</div>
         ${barMenu.length ? `<div class="card" style="margin-top:16px"><div class="ch"><div><h3>Bar menu → stock</h3><p>Link each drink to the stock it uses, so a sale takes it out of the store</p></div></div>
           ${tbl(['Menu item', 'Uses stock item', 'Per sale', ''], barMenu.map(m => `<tr data-lm="${m.id}"><td><b>${E(m.name)}</b></td><td><select class="inp" data-k="sid"><option value="">Not tracked</option>${items.map(i => `<option value="${i.id}"${i.id === m.stockItemId ? ' selected' : ''}>${E(i.name)} (${E(i.unit)})</option>`).join('')}</select></td>
             <td><input class="inp" style="width:80px" type="number" min="0.001" step="any" data-k="qty" value="${m.stockQty || 1}"></td><td style="text-align:right"><button class="btn line sm" data-x="stk-link" data-id="${m.id}">Save</button></td></tr>`))}</div>` : ''}
@@ -824,7 +920,7 @@
      ===================================================================== */
   let auditEntity = '';
   const ENT = { '': 'Everything', reservation: 'Bookings', charge: 'Bill charges', payment: 'Payments', adjustment: 'Refunds & write-offs', corporate: 'Corporate', group: 'Groups',
-    banquet: 'Banquet hall', order: 'Orders', requisition: 'Requisitions', stock: 'Stock', shift: 'Shifts', customer: 'ID checks', room: 'Rooms', settings: 'Policies', expense: 'Expenses' };
+    banquet: 'Halls', order: 'Orders', requisition: 'Requisitions', stock: 'Stock', shift: 'Shifts', customer: 'ID checks', room: 'Rooms', settings: 'Policies', expense: 'Expenses' };
   screen('audit', {
     head: () => C.head('Management', 'Audit log', 'Who approved, changed, voided, reversed, verified or viewed what. Entries cannot be edited or deleted from the portal.'),
     load: () => call('audit', auditEntity ? { entity: auditEntity } : {}),
@@ -858,6 +954,10 @@
         t.disabled = true; return true;
       case 'exp-new': expenseForm(); return true;
       case 'req-new': reqForm(); return true;
+      case 'req-trip': reqForm(null, true); return true;
+      case 'rq-r': spendRange = d.r; reload('requisitions'); return true;
+      case 'rq-d': spendDept = d.d; reload('requisitions'); return true;
+      case 'rq-print': printSpend(); return true;
       case 'req': reqDetail(id); return true;
       case 'rq-f': reqFilter = d.f; reload('requisitions'); return true;
       case 'stk-new': stockForm(); return true;

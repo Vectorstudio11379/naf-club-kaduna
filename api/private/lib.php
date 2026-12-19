@@ -6,7 +6,9 @@ date_default_timezone_set('Africa/Lagos');
 
 const SESSION_COOKIE = 'naf_s';
 const SESSION_DAYS = 30;
-const ROLES = ['Front desk', 'Restaurant', 'Bar', 'Kitchen', 'Housekeeping', 'Supply officer', 'Accounts', 'Manager'];
+const ROLES = ['Front desk', 'Restaurant', 'Bar', 'Housekeeping', 'Supply officer', 'Accounts', 'Manager'];   // the kitchen is part of Restaurant (restaurant & kitchen staff)
+/* restaurant staff run the kitchen too: for stores, requisitions and purchases they act as the Kitchen */
+function kitchen_role(string $r): string { return $r === 'Restaurant' ? 'Kitchen' : $r; }
 
 /** A phone number reduced to digits, Nigerian local numbers as 234…, so the same guest is found however it was typed. */
 function phone_key(?string $phone): string {

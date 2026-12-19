@@ -32,7 +32,8 @@ const CUST_SELECT = "select c.*,
   greatest(coalesce((select max(check_in) from reservations r where r.customer_id = c.id and r.status <> 'cancelled'), '1000-01-01'),
            coalesce((select max(event_date) from conference_bookings k where k.customer_id = c.id and k.status <> 'cancelled'), '1000-01-01')) as last_visit
   from customers c";
-const SESSIONS = ['Morning', 'Afternoon', 'Evening', 'Full day'];
+const SESSIONS = ['Morning', 'Afternoon', 'Evening', 'Full day'];   // older bookings only; halls are now hired by the day
+const HALLS = ['Banquet hall', 'Conference hall'];
 const DEPTS = ['Accommodation', 'Restaurant', 'Bar', 'Laundry', 'Conference', 'Other'];
 const PAY_METHODS = ['Cash', 'POS', 'Transfer'];
 require __DIR__ . '/private/chat.php';
@@ -92,7 +93,7 @@ function o_res(array $r): array {
 function nid($v): ?int { return $v === null || $v === '' ? null : (int)$v; }
 function o_conf(array $r): array {
   return ['id' => (int)$r['id'], 'client' => $r['client'], 'phone' => $r['phone'], 'email' => $r['email'] ?? '', 'customerId' => nid($r['customer_id']),
-    'date' => $r['event_date'], 'session' => $r['session'], 'guests' => (int)$r['guests'], 'amount' => (float)$r['amount'], 'paid' => (float)($r['paid'] ?? 0),
+    'venue' => $r['venue'] ?? 'Conference hall', 'date' => $r['event_date'], 'session' => $r['session'], 'guests' => (int)$r['guests'], 'amount' => (float)$r['amount'], 'paid' => (float)($r['paid'] ?? 0),
     'status' => $r['status'], 'notes' => $r['notes'] ?? '', 'createdAt' => $r['created_at'], 'createdBy' => nid($r['created_by']),
     'eventType' => $r['event_type'] ?? '', 'layout' => $r['layout'] ?? '', 'equipment' => $r['equipment'] ?? '',
     'quotedAmount' => isset($r['quoted_amount']) ? (float)$r['quoted_amount'] : null, 'priceStatus' => $r['price_status'] ?? 'approved',
@@ -551,18 +552,21 @@ function act_saveCustomer(array $b): array {
 /* =====================================================================
    conference centre (front desk and manager)
    ===================================================================== */
+/* price per day for each hall */
 function conf_prices(): array {
-  $d = ['Morning' => 50000, 'Afternoon' => 50000, 'Evening' => 50000, 'Full day' => 90000];
-  $saved = json_decode(setting('conf_prices', ''), true);
-  foreach (SESSIONS as $s) if (isset($saved[$s]) && is_numeric($saved[$s])) $d[$s] = (float)$saved[$s];
+  $old = json_decode(setting('conf_prices', ''), true);
+  $day = is_numeric($old['Full day'] ?? null) ? (float)$old['Full day'] : 90000;
+  $d = ['Banquet hall' => $day, 'Conference hall' => $day];
+  $saved = json_decode(setting('hall_prices', ''), true);
+  foreach (HALLS as $h) if (isset($saved[$h]) && is_numeric($saved[$h])) $d[$h] = (float)$saved[$h];
   return $d;
 }
 
 function act_saveConfPrices(array $b): array {
   need('Manager');
   $old = conf_prices(); $new = [];
-  foreach (SESSIONS as $s) { $new[$s] = num_in($b, $s, 0, 1e9); log_price("Conference hall · $s", 'Conference', (float)$old[$s], $new[$s]); }
-  set_setting('conf_prices', json_encode($new));
+  foreach (HALLS as $h) { $new[$h] = num_in($b, $h, 0, 1e9); log_price("$h · per day", 'Conference', (float)$old[$h], $new[$h]); }
+  set_setting('hall_prices', json_encode($new));
   return conf_prices();
 }
 
@@ -572,17 +576,14 @@ function act_saveConference(array $b): array {
   $client = str_in($b, 'client', 120); $phone = str_in($b, 'phone', 40, false);
   if ($phone === '') fail(400, "Enter the client's phone number.");
   $email = email_in($b);
-  $date = date_in($b, 'date'); $session = one_of($b, 'session', SESSIONS);
+  $date = date_in($b, 'date'); $venue = one_of($b + ['venue' => 'Banquet hall'], 'venue', HALLS); $session = 'Full day';
   $status = one_of($b, 'status', ['pending', 'confirmed', 'completed', 'cancelled']);
   if (!$id && $date < date('Y-m-d')) fail(400, 'Choose today or a later date.');
   $old = $id ? (row('select * from conference_bookings where id = ?', [$id]) ?? fail(404, 'Booking not found')) : null;
-  // the hall holds one event per session; a full day takes every session
+  // each hall is hired for the whole day: one event per hall per day
   if (in_array($status, ['pending', 'confirmed'], true)) {
-    $clash = $session === 'Full day'
-      ? row("select id, client, session from conference_bookings where event_date = ? and status in ('pending','confirmed') and id <> ? limit 1", [$date, $id ?? 0])
-      : row("select id, client, session from conference_bookings where event_date = ? and status in ('pending','confirmed') and id <> ?
-          and session in (?, 'Full day') limit 1", [$date, $id ?? 0, $session]);
-    if ($clash) fail(409, "The hall is already booked that day ({$clash['session']}, {$clash['client']}, C-{$clash['id']}).");
+    $clash = row("select id, client from conference_bookings where venue = ? and event_date = ? and status in ('pending','confirmed') and id <> ? limit 1", [$venue, $date, $id ?? 0]);
+    if ($clash) fail(409, "The $venue is already booked that day ({$clash['client']}, C-{$clash['id']}).");
   }
   // the price is negotiated: front desk records a quote, a manager approves the agreed price
   $amount = num_in($b, 'amount', 0, 1e10);
@@ -592,14 +593,14 @@ function act_saveConference(array $b): array {
   if ($role !== 'Manager' && $status === 'confirmed' && ($old['status'] ?? null) !== 'confirmed') $status = 'pending';   // confirmed once the price is approved and the deposit paid
   $pay = null;
   if (is_array($b['payment'] ?? null) && (float)($b['payment']['amount'] ?? 0) > 0) $pay = [num_in($b['payment'], 'amount', 0.01, 1e10), one_of($b['payment'], 'method', PAY_METHODS)];
-  $vals = [$client, $phone, $date, $session, int_in($b, 'guests', 0, 5000), $amount, $status, str_in($b, 'notes', 2000, false) ?: null,
+  $vals = [$venue, $client, $phone, $date, $session, int_in($b, 'guests', 0, 5000), $amount, $status, str_in($b, 'notes', 2000, false) ?: null,
     str_in($b, 'eventType', 60, false) ?: null, str_in($b, 'layout', 60, false) ?: null, str_in($b, 'equipment', 255, false) ?: null];
   db()->beginTransaction();
   $cust = upsert_customer($client, $phone, $email);
   if ($id) {
-    q('update conference_bookings set client=?, phone=?, event_date=?, session=?, guests=?, amount=?, status=?, notes=?, event_type=?, layout=?, equipment=?, customer_id=? where id=?', [...$vals, $cust, $id]);
+    q('update conference_bookings set venue=?, client=?, phone=?, event_date=?, session=?, guests=?, amount=?, status=?, notes=?, event_type=?, layout=?, equipment=?, customer_id=? where id=?', [...$vals, $cust, $id]);
   } else {
-    q('insert into conference_bookings (client, phone, event_date, session, guests, amount, status, notes, event_type, layout, equipment, customer_id, created_by) values (?,?,?,?,?,?,?,?,?,?,?,?,?)', [...$vals, $cust, me()['id']]);
+    q('insert into conference_bookings (venue, client, phone, event_date, session, guests, amount, status, notes, event_type, layout, equipment, customer_id, created_by) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?)', [...$vals, $cust, me()['id']]);
     $id = (int)db()->lastInsertId();
   }
   if ($priceChanged) {

@@ -613,7 +613,7 @@ function o_stock(array $s): array {
   return ['id' => (int)$s['id'], 'name' => $s['name'], 'unit' => $s['unit'], 'store' => $s['store'], 'qty' => (float)$s['qty'], 'reorder' => (float)$s['reorder_level'], 'active' => (bool)$s['active']];
 }
 function act_stock(array $b): array {
-  $role = need('Manager', 'Supply officer', 'Accounts', 'Kitchen', 'Bar');
+  $role = kitchen_role(need('Manager', 'Supply officer', 'Accounts', 'Kitchen', 'Bar', 'Restaurant'));
   $stores = store_roles($role);
   return ['items' => array_map('o_stock', rows("select * from stock_items where store in ('" . implode("','", $stores) . "') order by store, name")),
     'moves' => array_map(fn($m) => ['id' => (int)$m['id'], 'itemId' => (int)$m['item_id'], 'item' => $m['name'], 'change' => (float)$m['qty_change'], 'kind' => $m['kind'],
@@ -622,7 +622,7 @@ function act_stock(array $b): array {
     'stores' => $stores];
 }
 function act_saveStockItem(array $b): array {
-  $role = need('Manager', 'Supply officer', 'Kitchen', 'Bar');
+  $role = kitchen_role(need('Manager', 'Supply officer', 'Kitchen', 'Bar', 'Restaurant'));
   $store = one_of($b, 'store', ['Kitchen', 'Bar']);
   if (!in_array($store, store_roles($role), true)) fail(403, 'You can only manage your own store.');
   $id = !empty($b['id']) ? int_in($b, 'id', 1) : null;
@@ -638,7 +638,7 @@ function act_saveStockItem(array $b): array {
 }
 /* stock count corrections and items issued from store: always with a reason */
 function act_adjustStock(array $b): array {
-  $role = need('Manager', 'Supply officer', 'Kitchen', 'Bar');
+  $role = kitchen_role(need('Manager', 'Supply officer', 'Kitchen', 'Bar', 'Restaurant'));
   $s = row('select * from stock_items where id = ?', [int_in($b, 'id', 1)]) ?? fail(404, 'Stock item not found');
   if (!in_array($s['store'], store_roles($role), true)) fail(403, 'You can only manage your own store.');
   $kind = one_of($b, 'kind', ['adjust', 'issue']);
@@ -666,7 +666,7 @@ function act_linkMenuStock(array $b): array {
    ===================================================================== */
 const REQ_SELECT = 'select q.*, (select coalesce(sum(est_cost), 0) from requisition_items i where i.req_id = q.id) as est_total from requisitions q';
 function o_req(array $q, bool $items = true): array {
-  $o = ['id' => (int)$q['id'], 'dept' => $q['dept'], 'purpose' => $q['purpose'], 'dateRequired' => $q['date_required'], 'status' => $q['status'],
+  $o = ['id' => (int)$q['id'], 'dept' => $q['dept'], 'trip' => (bool)($q['trip'] ?? 0), 'purpose' => $q['purpose'], 'dateRequired' => $q['date_required'], 'status' => $q['status'],
     'requestedBy' => nid($q['requested_by']), 'createdAt' => $q['created_at'], 'reviewedBy' => nid($q['reviewed_by']), 'reviewedAt' => $q['reviewed_at'],
     'approvedBy' => nid($q['approved_by']), 'approvedAt' => $q['approved_at'], 'note' => $q['decision_note'] ?? '', 'assignedTo' => nid($q['assigned_to']),
     'purchasedBy' => nid($q['purchased_by']), 'purchasedAt' => $q['purchased_at'], 'supplier' => $q['supplier'] ?? '', 'actualTotal' => $q['actual_total'] === null ? null : (float)$q['actual_total'],
@@ -679,45 +679,60 @@ function o_req(array $q, bool $items = true): array {
   return $o;
 }
 function act_requisitions(array $b): array {
-  $role = need('Kitchen', 'Bar', 'Supply officer', 'Accounts', 'Manager');
+  $role = kitchen_role(need('Kitchen', 'Bar', 'Supply officer', 'Accounts', 'Manager', 'Restaurant'));
   $where = ['Kitchen' => "dept = 'Kitchen'", 'Bar' => "dept = 'Bar'", 'Supply officer' => "dept = 'Bar' and status in ('approved','purchased','received','recorded')",
     'Accounts' => "status in ('purchased','received','recorded')"][$role] ?? '1';
   return array_map('o_req', rows(REQ_SELECT . " where $where and (q.status not in ('recorded','rejected') or q.created_at >= ?) order by q.id desc limit 300", [date('Y-m-d', strtotime('-60 days'))]));
 }
 function act_saveRequisition(array $b): array {
-  $role = need('Kitchen', 'Bar', 'Manager');
+  $role = kitchen_role(need('Kitchen', 'Bar', 'Manager', 'Restaurant'));
   $id = !empty($b['id']) ? int_in($b, 'id', 1) : null;
   $dept = $role === 'Manager' ? one_of($b, 'dept', ['Kitchen', 'Bar']) : $role;
   $lines = $b['items'] ?? null;
   if (!is_array($lines) || !$lines || count($lines) > 80) fail(400, 'Add at least one item.');
   $need = date_in($b, 'dateRequired');
+  $trip = !empty($b['trip']);   // NAF Form S5009: filled in after the market trip with what was actually paid
   if ($id) {
     $q = row('select * from requisitions where id = ?', [$id]) ?? fail(404, 'Requisition not found');
     if (!in_array($q['status'], ['pending', 'returned'], true)) fail(400, 'Only a pending or returned requisition can be changed.');
     if ($role !== 'Manager' && $q['dept'] !== $role) fail(403, 'That requisition belongs to another department.');
-    $dept = $q['dept'];
+    $dept = $q['dept']; $trip = (bool)$q['trip'];
   }
+  if ($trip) {
+    if ($need > date('Y-m-d')) fail(400, 'The market date cannot be in the future.');
+    if ($need < date('Y-m-d', strtotime('-30 days'))) fail(400, 'Record market trips within 30 days.');
+    $market = str_in($b, 'supplier', 160, false);
+    if ($market === '') fail(400, 'Enter the market or shop where the items were bought.');
+    $receipt = !empty($b['receipt']) ? save_upload((string)$b['receipt'], 'receipt') : null;
+  }
+  $total = 0.0;
+  foreach ($lines as $l) { if (!is_array($l)) fail(400, 'Bad item'); $total += (float)($l['estCost'] ?? 0); }
+  if ($trip && $total <= 0) fail(400, 'Enter the price paid for each item.');
   db()->beginTransaction();
   if ($id) {
-    q("update requisitions set purpose = ?, date_required = ?, status = 'pending', decision_note = null where id = ?", [str_in($b, 'purpose', 255), $need, $id]);
+    q("update requisitions set purpose = ?, date_required = ?, status = ?, decision_note = null where id = ?", [str_in($b, 'purpose', 255), $need, $trip ? 'purchased' : 'pending', $id]);
     q('delete from requisition_items where req_id = ?', [$id]);
   } else {
-    q('insert into requisitions (dept, purpose, date_required, requested_by) values (?,?,?,?)', [$dept, str_in($b, 'purpose', 255), $need, me()['id']]);
+    q('insert into requisitions (dept, trip, purpose, date_required, requested_by, status) values (?,?,?,?,?,?)', [$dept, $trip ? 1 : 0, str_in($b, 'purpose', 255), $need, me()['id'], $trip ? 'purchased' : 'pending']);
     $id = (int)db()->lastInsertId();
   }
   foreach ($lines as $l) {
-    if (!is_array($l)) fail(400, 'Bad item');
     $sid = !empty($l['stockItemId']) ? int_in($l, 'stockItemId', 1) : null;
-    q('insert into requisition_items (req_id, name, stock_item_id, unit, qty, est_cost) values (?,?,?,?,?,?)',
-      [$id, str_in($l, 'name', 120), $sid, str_in($l, 'unit', 30, false) ?: 'pcs', num_in($l, 'qty', 0.001, 1e7), num_in($l, 'estCost', 0, 1e10)]);
+    $qty = num_in($l, 'qty', 0.001, 1e7); $amt = num_in($l, 'estCost', 0, 1e10);
+    q('insert into requisition_items (req_id, name, stock_item_id, unit, qty, est_cost, bought_qty, actual_cost) values (?,?,?,?,?,?,?,?)',
+      [$id, str_in($l, 'name', 120), $sid, str_in($l, 'unit', 30, false) ?: 'pcs', $qty, $amt, $trip ? $qty : null, $trip ? $amt : null]);
+  }
+  if ($trip) {
+    q('update requisitions set purchased_by = ?, purchased_at = ?, supplier = ?, actual_total = ?, receipt = coalesce(?, receipt) where id = ?',
+      [me()['id'], $need . ' ' . date('H:i:s'), $market, $total, $receipt, $id]);
   }
   db()->commit();
-  audit(isset($q) ? 'resubmitted' : 'requested', 'requisition', $id, "$dept · " . count($lines) . ' item(s)');
+  audit($trip ? (isset($q) ? 'corrected market trip' : 'recorded market trip') : (isset($q) ? 'resubmitted' : 'requested'), 'requisition', $id, "$dept · " . count($lines) . ' item(s)' . ($trip ? ' · ' . money($total) : ''));
   return o_req(row(REQ_SELECT . ' where q.id = ?', [$id]));
 }
 /* one step of the workflow: review, approve, reject, return, purchase, receive, record */
 function act_reqAction(array $b): array {
-  $role = need('Kitchen', 'Bar', 'Supply officer', 'Accounts', 'Manager');
+  $role = kitchen_role(need('Kitchen', 'Bar', 'Supply officer', 'Accounts', 'Manager', 'Restaurant'));
   $q = row('select * from requisitions where id = ?', [int_in($b, 'id', 1)]) ?? fail(404, 'Requisition not found');
   $step = one_of($b, 'step', ['review', 'approve', 'reject', 'return', 'purchase', 'receive', 'record']);
   $me = me()['id']; $note = str_in($b, 'note', 255, false) ?: null; $ref = 'REQ-' . $q['id'];
@@ -731,13 +746,25 @@ function act_reqAction(array $b): array {
       $own || fail(403, 'The department supervisor reviews its own requests.'); $is('pending');
       q("update requisitions set status = 'reviewed', reviewed_by = ?, reviewed_at = now(), decision_note = ? where id = ?", [$me, $note, $q['id']]); break;
     case 'approve':
-      $role === 'Manager' || fail(403, 'Only a manager approves requisitions.'); $is('pending', 'reviewed');
+      $role === 'Manager' || fail(403, 'Only a manager approves requisitions.');
+      if ($q['trip']) {   // authorise a market trip: the items are already bought, so they go straight into the store
+        $is('purchased');
+        q("update requisitions set status = 'received', approved_by = ?, approved_at = now(), decision_note = ?, received_by = ?, received_at = now() where id = ?", [$me, $note, $me, $q['id']]);
+        foreach ($items as $i) if ((float)$i['bought_qty'] > 0) {
+          $sid = $i['stock_item_id'] ?: stock_item_for($q['dept'], $i['name'], $i['unit']);
+          q('update requisition_items set approved_qty = bought_qty, received_qty = bought_qty, stock_item_id = ? where id = ?', [$sid, $i['id']]);
+          stock_move((int)$sid, (float)$i['bought_qty'], 'purchase', $ref);
+        }
+        break;
+      }
+      $is('pending', 'reviewed');
       foreach ($items as $i) { $aq = $line($i, 'approvedQty'); q('update requisition_items set approved_qty = ? where id = ?', [is_numeric($aq) ? max(0, (float)$aq) : $i['qty'], $i['id']]); }
       $to = !empty($b['assignedTo']) ? int_in($b, 'assignedTo', 1) : null;
       if ($to && val('select role from staff where id = ?', [$to]) !== 'Supply officer') fail(400, 'Assign bar purchases to a supply officer.');
       q("update requisitions set status = 'approved', approved_by = ?, approved_at = now(), decision_note = ?, assigned_to = ? where id = ?", [$me, $note, $q['dept'] === 'Bar' ? $to : null, $q['id']]); break;
     case 'reject': case 'return':
-      ($role === 'Manager' || ($step === 'return' && $own)) || fail(403, 'Only a manager can reject a requisition.'); $is('pending', 'reviewed', 'approved');
+      ($role === 'Manager' || ($step === 'return' && $own && !$q['trip'])) || fail(403, $q['trip'] ? 'A manager returns or rejects a market trip.' : 'Only a manager can reject a requisition.');
+      $q['trip'] ? $is('purchased') : $is('pending', 'reviewed', 'approved');
       if (!$note) fail(400, 'Say why, so the requester knows what to change.');
       q('update requisitions set status = ?, decision_note = ? where id = ?', [$step === 'reject' ? 'rejected' : 'returned', $note, $q['id']]); break;
     case 'purchase':
@@ -764,6 +791,7 @@ function act_reqAction(array $b): array {
       break;
     case 'receive':
       ($role === 'Manager' || $role === 'Supply officer') || fail(403, 'The store receives bar purchases.'); $is('purchased');
+      if ($q['trip']) fail(400, 'A manager authorises market trips; that puts the items in the store.');
       $diffs = [];
       foreach ($items as $i) {
         $rq = $line($i, 'receivedQty');
@@ -789,10 +817,64 @@ function act_reqAction(array $b): array {
   return o_req($q2);
 }
 function act_receipt(array $b): array {
-  $role = need('Kitchen', 'Bar', 'Supply officer', 'Accounts', 'Manager');
+  $role = kitchen_role(need('Kitchen', 'Bar', 'Supply officer', 'Accounts', 'Manager', 'Restaurant'));
   $q = row('select dept, receipt from requisitions where id = ?', [int_in($b, 'id', 1)]) ?? fail(404, 'Requisition not found');
   if (in_array($role, ['Kitchen', 'Bar'], true) && $q['dept'] !== $role) fail(403, 'That requisition belongs to another department.');
   return ['file' => read_upload($q['receipt'])];
+}
+
+/* last price paid for each item, so the form can suggest a rate */
+function act_reqPrices(array $b): array {
+  $role = kitchen_role(need('Kitchen', 'Bar', 'Manager', 'Supply officer', 'Restaurant'));
+  $dept = in_array($role, ['Kitchen', 'Bar'], true) ? $role : one_of($b + ['dept' => 'Kitchen'], 'dept', ['Kitchen', 'Bar']);
+  $out = [];
+  foreach (rows("select i.name, i.unit, i.bought_qty, i.actual_cost, q.purchased_at from requisition_items i join requisitions q on q.id = i.req_id
+      where q.dept = ? and q.status in ('purchased', 'received', 'recorded') and i.bought_qty > 0 and i.actual_cost is not null and q.purchased_at >= ?
+      order by q.purchased_at desc, i.id desc", [$dept, date('Y-m-d', strtotime('-365 days'))]) as $i) {
+    $k = mb_strtolower(trim($i['name']));
+    if (!isset($out[$k])) $out[$k] = ['name' => $i['name'], 'unit' => $i['unit'], 'rate' => round((float)$i['actual_cost'] / (float)$i['bought_qty'], 2), 'date' => substr($i['purchased_at'], 0, 10)];
+  }
+  return array_values($out);
+}
+/* what a department spent on purchases: per trip, per week and per item (with price changes) */
+function act_reqSpend(array $b): array {
+  $role = kitchen_role(need('Kitchen', 'Bar', 'Manager', 'Accounts', 'Supply officer', 'Restaurant'));
+  $from = !empty($b['from']) ? date_in($b, 'from') : date('Y-m-01'); $to = !empty($b['to']) ? date_in($b, 'to') : date('Y-m-d');
+  if ($from > $to) fail(400, 'The start date is after the end date.');
+  $depts = ['Kitchen' => ['Kitchen'], 'Bar' => ['Bar'], 'Supply officer' => ['Bar']][$role] ?? (in_array($b['dept'] ?? '', ['Kitchen', 'Bar'], true) ? [$b['dept']] : ['Kitchen', 'Bar']);
+  $in = implode(',', array_fill(0, count($depts), '?'));
+  $bought = "q.status in ('purchased', 'received', 'recorded') and q.dept in ($in)";
+  $trips = rows(REQ_SELECT . " where $bought and q.purchased_at >= ? and q.purchased_at < ? order by q.purchased_at desc, q.id desc limit 1000",
+    [...$depts, $from, date('Y-m-d', strtotime("$to +1 day"))]);
+  $lines = rows("select i.name, i.unit, i.bought_qty, i.actual_cost, q.purchased_at, q.id as req_id from requisition_items i join requisitions q on q.id = i.req_id
+      where $bought and i.bought_qty > 0 and i.actual_cost is not null and q.purchased_at < ? and q.purchased_at >= ? order by q.purchased_at, i.id",
+    [...$depts, date('Y-m-d', strtotime("$to +1 day")), date('Y-m-d', strtotime("$from -180 days"))]);
+  $items = [];
+  foreach ($lines as $l) {
+    $k = mb_strtolower(trim($l['name'])) . '|' . mb_strtolower(trim($l['unit']));
+    $rate = (float)$l['actual_cost'] / (float)$l['bought_qty']; $inRange = substr($l['purchased_at'], 0, 10) >= $from;
+    $it = $items[$k] ?? ['name' => $l['name'], 'unit' => $l['unit'], 'qty' => 0.0, 'spent' => 0.0, 'times' => 0, 'lastRate' => null, 'lastDate' => null, 'prevRate' => null, 'minRate' => null, 'maxRate' => null];
+    if ($it['lastRate'] !== null && abs($rate - $it['lastRate']) > 0.004) $it['prevRate'] = $it['lastRate'];
+    $it['lastRate'] = round($rate, 2); $it['lastDate'] = substr($l['purchased_at'], 0, 10);
+    if ($inRange) {
+      $it['qty'] += (float)$l['bought_qty']; $it['spent'] += (float)$l['actual_cost']; $it['times']++;
+      $it['minRate'] = $it['minRate'] === null ? round($rate, 2) : min($it['minRate'], round($rate, 2));
+      $it['maxRate'] = $it['maxRate'] === null ? round($rate, 2) : max($it['maxRate'], round($rate, 2));
+    }
+    $items[$k] = $it;
+  }
+  $items = array_values(array_filter($items, fn($i) => $i['times'] > 0));
+  usort($items, fn($a, $b) => $b['spent'] <=> $a['spent']);
+  $weeks = [];
+  foreach ($trips as $t) {
+    $wk = date('Y-m-d', strtotime('monday this week', strtotime(substr($t['purchased_at'], 0, 10))));
+    $weeks[$wk] = $weeks[$wk] ?? ['week' => $wk, 'trips' => 0, 'spent' => 0.0];
+    $weeks[$wk]['trips']++; $weeks[$wk]['spent'] += (float)$t['actual_total'];
+  }
+  krsort($weeks);
+  return ['from' => $from, 'to' => $to, 'depts' => $depts,
+    'trips' => array_map(fn($t) => o_req($t, false) + ['items' => (int)val('select count(*) from requisition_items where req_id = ?', [$t['id']])], $trips),
+    'weeks' => array_values($weeks), 'items' => $items];
 }
 
 /* =====================================================================

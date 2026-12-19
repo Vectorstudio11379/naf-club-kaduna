@@ -31,7 +31,7 @@ ROOMS (all air-conditioned; framed aviation artwork celebrating the Nigerian Air
 
 FACILITIES:
 - Restaurant: calm, air-conditioned dining room with table service — breakfast, business lunches, family dinners. Reserve by phone or WhatsApp.
-- Conference facilities: boardroom-style table, ergonomic seating, air-conditioned; for meetings and corporate engagements. Enquire through the Contact page or WhatsApp.
+- Two halls, each hired for the whole day (not by the hour or session): the Conference hall for meetings and corporate engagements (boardroom-style table, ergonomic seating, air-conditioned), and a separate Banquet hall for parties, weddings, receptions and other events. Prices are agreed with the front desk; enquire through the Contact page or WhatsApp.
 - Swimming pool: clean outdoor tiled pool with poolside tent, shaded seating and a lawn.
 - Fitness centre: treadmills, elliptical trainer, multi-station weight machine, exercise bikes and balls.
 - 24-hour front desk, on-site parking.

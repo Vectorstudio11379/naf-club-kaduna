@@ -43,6 +43,10 @@ $col = fn(string $t, string $c) => (bool)val('select 1 from information_schema.c
 $alter = function (string $label, string $sql) { db()->exec($sql); echo "Upgraded: $label\n"; };
 if (!str_contains((string)val("select column_type from information_schema.columns where table_schema = database() and table_name = 'staff' and column_name = 'role'"), "'Bar'"))
   $alter('Bar role', "alter table staff modify role enum('Front desk', 'Restaurant', 'Bar', 'Manager') null");
+$k = q("update staff set role = 'Restaurant' where role = 'Kitchen'")->rowCount();
+if ($k) echo "Upgraded: $k kitchen account(s) moved to Restaurant & kitchen\n";
+if (!$col('conference_bookings', 'venue')) $alter('banquet and conference halls', "alter table conference_bookings add column venue enum('Banquet hall', 'Conference hall') not null default 'Conference hall' after customer_id");
+if (!$col('requisitions', 'trip')) $alter('market-trip requisitions', "alter table requisitions add column trip tinyint(1) not null default 0 after dept");
 if (!$col('room_types', 'max_guests')) $alter('guest limit per room type', "alter table room_types add column max_guests int not null default 2 after published");
 if (!$col('menu_items', 'outlet')) $alter('bar menu', "alter table menu_items add column outlet enum('Restaurant', 'Bar') not null default 'Restaurant' after available");
 if (!$col('orders', 'outlet')) $alter('bar orders', "alter table orders add column outlet enum('Restaurant', 'Bar') not null default 'Restaurant' after reservation_id");

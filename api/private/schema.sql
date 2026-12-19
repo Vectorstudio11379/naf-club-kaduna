@@ -191,6 +191,7 @@ create table if not exists orders (
 create table if not exists conference_bookings (
   id          bigint unsigned auto_increment primary key,
   customer_id int unsigned null,
+  venue       enum('Banquet hall', 'Conference hall') not null default 'Conference hall',   -- banquet: parties and events; conference: meetings; hired by the day
   client      varchar(120) not null,                  -- person or organisation
   phone       varchar(40) not null,
   event_date  date not null,
@@ -350,6 +351,7 @@ create table if not exists stock_moves (
 create table if not exists requisitions (
   id            bigint unsigned auto_increment primary key,
   dept          enum('Kitchen', 'Bar') not null,
+  trip          tinyint(1) not null default 0,          -- recorded after a market trip (NAF Form S5009), authorised afterwards
   purpose       varchar(255) not null,
   date_required date not null,
   status        enum('pending', 'reviewed', 'approved', 'rejected', 'returned', 'purchased', 'received', 'recorded') not null default 'pending',
