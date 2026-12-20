@@ -920,7 +920,7 @@
      ===================================================================== */
   let auditEntity = '';
   const ENT = { '': 'Everything', reservation: 'Bookings', charge: 'Bill charges', payment: 'Payments', adjustment: 'Refunds & write-offs', corporate: 'Corporate', group: 'Groups',
-    banquet: 'Halls', order: 'Orders', requisition: 'Requisitions', stock: 'Stock', shift: 'Shifts', customer: 'ID checks', room: 'Rooms', settings: 'Policies', expense: 'Expenses' };
+    banquet: 'Halls', order: 'Orders', requisition: 'Requisitions', stock: 'Stock', shift: 'Shifts', customer: 'ID checks', room: 'Rooms', staff: 'Staff', settings: 'Policies', expense: 'Expenses' };
   screen('audit', {
     head: () => C.head('Management', 'Audit log', 'Who approved, changed, voided, reversed, verified or viewed what. Entries cannot be edited or deleted from the portal.'),
     load: () => call('audit', auditEntity ? { entity: auditEntity } : {}),

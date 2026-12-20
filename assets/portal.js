@@ -1518,6 +1518,14 @@
     if (!S || !$('modal').hidden || document.hidden || ['INPUT', 'SELECT', 'TEXTAREA'].includes((document.activeElement || {}).tagName)) return;
     TODAY = H.TODAY();
     try {
+      const s = await DB.session().catch(() => undefined);
+      if (s === null || (s && (!s.active || !ROLES[s.role]))) { S = null; return boot(); }   // signed out or access switched off
+      if (s && s.role !== role) {                                                                // a manager changed this person's role
+        me = s; role = s.role; S = await DB.load(); buildNav();
+        const v = (location.hash || '').slice(1);
+        if (!RC().views.includes(v)) history.replaceState(null, '', '#' + RC().views[0]);
+        render(); return toast(`A manager changed your role to ${s.role}. Your menu now shows its pages.`);
+      }
       const fresh = await DB.load();
       if (JSON.stringify(fresh) === JSON.stringify(S)) return;   // nothing changed: leave the page alone
       const y = scrollY; S = fresh; render(); scrollTo(0, y);

@@ -681,10 +681,18 @@ function act_saveStaff(array $b): array {
   $role = $role ?: null; $active = bool_in($b, 'active');
   if ($active && !$role) fail(400, 'Choose a role before switching access on');
   if ($id === (int)me()['id'] && (!$active || $role !== 'Manager')) fail(400, "You can't remove your own manager access");
-  if (!q('update staff set role = ?, active = ? where id = ?', [$role, $active ? 1 : 0, $id])->rowCount() && !val('select 1 from staff where id = ?', [$id])) fail(404, 'Staff member not found');
+  $old = row('select * from staff where id = ?', [$id]) ?? fail(404, 'Staff member not found');
+  q('update staff set role = ?, active = ? where id = ?', [$role, $active ? 1 : 0, $id]);
   if (!$active) q('delete from sessions where staff_id = ?', [$id]);   // switched off = signed out everywhere at once
+  // The role is read afresh on every request, so the new role's pages and permissions apply at once; the audit log
+  // records what changed.
+  $who = staff_label($old); $was = $old['role'] ?: 'no role'; $now = $role ?: 'no role';
+  if ($was !== $now) audit('changed role', 'staff', $id, "$who: $was → $now" . ($active ? '' : ' (access off)'));
+  if ((bool)$old['active'] !== $active) audit($active ? 'switched access on' : 'switched access off', 'staff', $id, $who . ($active ? " as $now" : " (was $was)"));
   return o_staff(row('select * from staff where id = ?', [$id]));
 }
+
+function staff_label(array $r): string { return ($r['full_name'] ?: $r['email']) . ($r['full_name'] ? " ({$r['email']})" : ''); }
 
 function staff_password(array $b): string {
   $pw = is_string($b['password'] ?? null) ? $b['password'] : '';
@@ -701,7 +709,9 @@ function act_addStaff(array $b): array {
   $hash = staff_password($b);
   if (val('select 1 from staff where email = ?', [$email])) fail(409, 'Someone already has an account with this email. Find them in the list below.');
   q('insert into staff (email, full_name, password_hash, role, active) values (?, ?, ?, ?, 1)', [$email, $name, $hash, $role]);
-  return o_staff(row('select * from staff where id = ?', [(int)db()->lastInsertId()]));
+  $new = row('select * from staff where id = ?', [(int)db()->lastInsertId()]);
+  audit('added staff', 'staff', $new['id'], staff_label($new) . " as $role");
+  return o_staff($new);
 }
 
 function act_setStaffPassword(array $b): array {
@@ -710,6 +720,7 @@ function act_setStaffPassword(array $b): array {
   $hash = staff_password($b);
   if (!val('select 1 from staff where id = ?', [$id])) fail(404, 'Staff member not found');
   q('update staff set password_hash = ? where id = ?', [$hash, $id]);
+  audit('reset password', 'staff', $id, staff_label(row('select * from staff where id = ?', [$id])));
   if ($id !== (int)me()['id']) q('delete from sessions where staff_id = ?', [$id]);   // old password's sessions end
   return ['ok' => true];
 }
