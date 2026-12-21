@@ -131,7 +131,7 @@
     <div class="f"><label for="bkGuests">Guests</label>
       <select id="bkGuests"><option>1 Adult</option><option selected>2 Adults</option><option>3 Adults</option><option>4 Adults</option><option>5+ Guests</option></select></div>
     <div class="f"><label for="bkRoom">Room</label>
-      <select id="bkRoom"><option>Deluxe Room</option><option>Diplomatic Room</option><option>Luxury Double</option><option selected>Presidential Suite</option></select></div>
+      <select id="bkRoom"><option>Single Room</option><option>Deluxe Room</option><option>Luxury Double</option><option>Luxury Suite</option><option>Diplomatic Suite</option><option selected>Presidential Suite</option></select></div>
     <button class="btn btn-royal go" type="submit">Check availability <svg class="i"><use href="#ar"/></svg></button>
   </form>
   <p class="err" id="bkErr" role="alert"></p>
@@ -165,22 +165,22 @@
       <p class="muted rv d1"><a class="link" href="rooms.html">See all rooms <svg class="i"><use href="#ar"/></svg></a></p>
     </div>
     <div class="rooms three">
-      <a class="room rv" href="room-deluxe.html">
+      <a class="room rv" href="room-single.html" data-room="Single Room">
+        <figure><img src="images/room_photos_soon.webp" alt="Single Room" loading="lazy"><span class="go"><svg class="i"><use href="#aru"/></svg></span></figure>
+        <div class="meta"><h3 class="h3">Single Room</h3><span class="num">01</span></div>
+        <p class="small">One guest · Air-conditioned</p>
+        <p class="price" data-rate="Single Room">Rates on request</p>
+      </a>
+      <a class="room rv d1" href="room-deluxe.html" data-room="Deluxe Room">
         <figure><img src="images/deluxe.webp" alt="Deluxe Room" loading="lazy"><span class="go"><svg class="i"><use href="#aru"/></svg></span></figure>
-        <div class="meta"><h3 class="h3">Deluxe Room</h3><span class="num">01</span></div>
-        <p class="small">Large double bed · Dressing table with mirror</p>
+        <div class="meta"><h3 class="h3">Deluxe Room</h3><span class="num">02</span></div>
+        <p class="small">Queen bed · Work desk</p>
         <p class="price" data-rate="Deluxe Room">Rates on request</p>
       </a>
-      <a class="room rv d1" href="room-diplomatic.html">
-        <figure><img src="images/diplomantic.webp" alt="Diplomatic Room" loading="lazy"><span class="go"><svg class="i"><use href="#aru"/></svg></span></figure>
-        <div class="meta"><h3 class="h3">Diplomatic Room</h3><span class="num">02</span></div>
-        <p class="small">Double bed · Air-conditioning</p>
-        <p class="price" data-rate="Diplomatic Room">Rates on request</p>
-      </a>
-      <a class="room rv d2" href="room-luxury-double.html">
+      <a class="room rv d2" href="room-luxury-double.html" data-room="Luxury Double">
         <figure><img src="images/luxury_double.webp" alt="Luxury Double" loading="lazy"><span class="go"><svg class="i"><use href="#aru"/></svg></span></figure>
         <div class="meta"><h3 class="h3">Luxury Double</h3><span class="num">03</span></div>
-        <p class="small">Double bed · Sitting area with armchairs</p>
+        <p class="small">Sitting area · Smart TV</p>
         <p class="price" data-rate="Luxury Double">Rates on request</p>
       </a>
     </div>

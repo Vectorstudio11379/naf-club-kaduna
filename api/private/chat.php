@@ -23,10 +23,12 @@ Phone: +234 803 073 9014, +234 904 794 5000, +234 809 559 5504. WhatsApp (quicke
 Front desk: open 24 hours, for check-in, enquiries and anything guests need.
 Check-in: from 12:00 noon. Check-out: by 12:00 noon. For an earlier arrival or later departure, guests should ask the front desk.
 
-ROOMS (all air-conditioned; framed aviation artwork celebrating the Nigerian Air Force):
+ROOMS (six types, all air-conditioned; framed aviation artwork celebrating the Nigerian Air Force):
+- Single Room: a room for one guest, good for short business stays. Photos and full details are not on the website yet; guests can ask on WhatsApp for pictures and the rate. Page: room-single.html
 - Deluxe Room: bright and welcoming. Large double bed, dressing table with mirror, bedside tables, telephone, wall reading lights, aviation artwork, fresh towels. Page: room-deluxe.html
-- Diplomatic Room: calm and airy. Double bed, large window with natural light, full-length curtains, bedside table, wall lighting, fresh towels. Page: room-diplomatic.html
+- Diplomatic Suite: calm and airy. Double bed, large window with natural light, full-length curtains, bedside table, wall lighting, fresh towels. Page: room-diplomatic.html
 - Luxury Double: spacious. Double bed, separate sitting area with two leather armchairs and a coffee table, wall-mounted TV, aviation artwork, fresh towels. Page: room-luxury-double.html
+- Luxury Suite: one of the suites, with more space. Photos and full details are not on the website yet; guests can ask on WhatsApp for pictures and the rate. Page: room-luxury-suite.html
 - Presidential Suite: the signature room. Large double bed with Air Force crest cushions, work desk and chair, full-length mirror, wall-mounted TV, aviation artwork, fresh towels. Good for longer or business stays. Page: room-presidential.html
 
 FACILITIES:

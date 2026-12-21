@@ -14,7 +14,7 @@
   var QUICK = [
     ['Book a room', 'You can book any of our four rooms with the booking bar on the Rooms page. Pick your dates, room and number of guests, and our front desk will confirm your stay on WhatsApp.',
       'Open the booking bar', 'rooms.html#book'],
-    ['Room rates', 'We have four room types: the Deluxe Room, Diplomatic Room, Luxury Double and Presidential Suite. The current nightly rate is shown on each room, along with its photos and amenities.',
+    ['Room rates', 'We have six room types: the Single Room, Deluxe Room, Luxury Double, Luxury Suite, Diplomatic Suite and Presidential Suite. The current nightly rate is shown on each room, along with its photos and amenities.',
       'See rooms & rates', 'rooms.html'],
     ['Facilities', 'Beyond your room, you can enjoy our restaurant, swimming pool, fitness centre and conference facilities, plus a 24-hour front desk and on-site parking.',
       'View facilities', 'facilities.html'],
@@ -49,7 +49,7 @@
   var PAGES = {
     'index.html': 'home page', 'about.html': 'About page', 'rooms.html': 'Rooms page', 'rooms.html#book': 'booking bar',
     'facilities.html': 'Facilities page', 'gallery.html': 'Gallery', 'contact.html': 'Contact page',
-    'room-deluxe.html': 'Deluxe Room page', 'room-diplomatic.html': 'Diplomatic Room page',
+    'room-single.html': 'Single Room page', 'room-deluxe.html': 'Deluxe Room page', 'room-luxury-suite.html': 'Luxury Suite page', 'room-diplomatic.html': 'Diplomatic Suite page',
     'room-luxury-double.html': 'Luxury Double page', 'room-presidential.html': 'Presidential Suite page'
   };
   function linkify(s) {
@@ -62,7 +62,7 @@
       .replace(/(^|[\s(])(the\s+)?((?:index|about|rooms|facilities|gallery|contact|room-[a-z-]+)\.html(?:#[a-z-]+)?)(\s+page)?/gi, function (m, pre, the, file, pg) {
         var label = PAGES[file.toLowerCase()] || PAGES[file.toLowerCase().replace(/#.*$/, '')] || 'this page';
         if (pg && !/page$|bar$|Gallery$/.test(label)) label += ' page';
-        var art = /^(home|booking)/.test(label) || the || /^(About|Rooms|Facilities|Gallery|Contact|Deluxe|Diplomatic|Luxury|Presidential)/.test(label) ? 'the ' : '';
+        var art = /^(home|booking)/.test(label) || the || /^(About|Rooms|Facilities|Gallery|Contact|Single|Deluxe|Diplomatic|Luxury|Presidential)/.test(label) ? 'the ' : '';
         return pre + art + '<a href="' + file + '">' + label + '</a>';
       })
       .replace(/\+234[\d ]{10,13}\d/g, function (n) {

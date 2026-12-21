@@ -125,11 +125,21 @@ foreach (rows('select id, guest, phone, created_by from reservations where custo
   q('update reservations set customer_id = ? where id = ?', [$cid, $r['id']]); $n++;
 }
 if ($n) echo "Linked $n past bookings to customers.\n";
+// The club has six room types (Single Room, Deluxe Room, Luxury Double, Luxury Suite, Diplomatic Suite, Presidential Suite).
+if (val('select count(*) from room_types')) {
+  $k = q("update room_types set name = 'Diplomatic Suite' where name = 'Diplomatic Room'")->rowCount();
+  if ($k) echo "Upgraded: Diplomatic Room renamed Diplomatic Suite\n";
+  foreach ([['Single Room', 1, 1], ['Luxury Suite', 3, 2]] as [$n, $f, $g]) if (!val('select 1 from room_types where name = ?', [$n])) {
+    q('insert into room_types (name, floor, rate, published, sort, max_guests) values (?, ?, 0, 0, 99, ?)', [$n, $f, $g]);
+    echo "Upgraded: added the $n room type (no rate yet, not published)\n";
+  }
+  foreach (['Single Room', 'Deluxe Room', 'Luxury Double', 'Luxury Suite', 'Diplomatic Suite', 'Presidential Suite'] as $i => $n) q('update room_types set sort = ? where name = ?', [$i + 1, $n]);
+}
 echo "Tables ready: " . implode(', ', array_column(rows('show tables'), array_key_first(rows('show tables')[0]))) . "\n";
 
 if (in_array('--seed', $args, true)) {
   if (!val('select count(*) from room_types')) {
-    foreach ([['Deluxe Room', 1, 45000, 1], ['Diplomatic Room', 2, 55000, 2], ['Luxury Double', 3, 65000, 3], ['Presidential Suite', 4, 120000, 4]] as [$n, $f, $r, $s]) {
+    foreach ([['Deluxe Room', 1, 45000, 1], ['Diplomatic Suite', 2, 55000, 2], ['Luxury Double', 3, 65000, 3], ['Presidential Suite', 4, 120000, 4]] as [$n, $f, $r, $s]) {
       q('insert into room_types (name, floor, rate, published, sort) values (?,?,?,0,?)', [$n, $f, $r, $s]);
       $id = (int)db()->lastInsertId();
       $count = [1 => 8, 2 => 6, 3 => 6, 4 => 4][$f];

@@ -127,7 +127,7 @@
     <div class="f"><label for="bkGuests">Guests</label>
       <select id="bkGuests"><option>1 Adult</option><option selected>2 Adults</option><option>3 Adults</option><option>4 Adults</option><option>5+ Guests</option></select></div>
     <div class="f"><label for="bkRoom">Room</label>
-      <select id="bkRoom"><option>Deluxe Room</option><option>Diplomatic Room</option><option>Luxury Double</option><option>Presidential Suite</option></select></div>
+      <select id="bkRoom"><option>Single Room</option><option>Deluxe Room</option><option>Luxury Double</option><option>Luxury Suite</option><option>Diplomatic Suite</option><option>Presidential Suite</option></select></div>
     <button class="btn btn-royal go" type="submit">Check availability <svg class="i"><use href="#ar"/></svg></button>
   </form>
   <p class="err" id="bkErr" role="alert"></p>
@@ -164,28 +164,40 @@
       <div class="rv"><div class="eyebrow">02 — Rooms</div><h2 class="h2">Comfortable rooms for every stay</h2></div>
       <p class="muted rv d1">For short and extended stays, each room is finished with aviation-inspired artwork that celebrates the Nigerian Air Force.<br><a class="link" href="rooms.html" style="margin-top:18px">See all rooms <svg class="i"><use href="#ar"/></svg></a></p>
     </div>
-    <div class="rooms">
-      <a class="room rv" href="room-deluxe.html" data-room="Deluxe Room">
+    <div class="rooms three">
+      <a class="room rv" href="room-single.html" data-room="Single Room">
+        <figure><img src="images/room_photos_soon.webp" alt="Single Room" loading="lazy"><span class="go"><svg class="i"><use href="#aru"/></svg></span></figure>
+        <div class="meta"><h3 class="h3">Single Room</h3><span class="num">01</span></div>
+        <p class="small">One guest · Air-conditioned</p>
+        <p class="price" data-rate="Single Room">Rates on request</p>
+      </a>
+      <a class="room rv d1" href="room-deluxe.html" data-room="Deluxe Room">
         <figure><img src="images/deluxe.webp" alt="Deluxe Room" loading="lazy"><span class="go"><svg class="i"><use href="#aru"/></svg></span></figure>
-        <div class="meta"><h3 class="h3">Deluxe Room</h3><span class="num">01</span></div>
+        <div class="meta"><h3 class="h3">Deluxe Room</h3><span class="num">02</span></div>
         <p class="small">Queen bed · Work desk</p>
         <p class="price" data-rate="Deluxe Room">Rates on request</p>
       </a>
-      <a class="room rv d1" href="room-diplomatic.html" data-room="Diplomatic Room">
-        <figure><img src="images/diplomantic.webp" alt="Diplomatic Room" loading="lazy"><span class="go"><svg class="i"><use href="#aru"/></svg></span></figure>
-        <div class="meta"><h3 class="h3">Diplomatic Room</h3><span class="num">02</span></div>
-        <p class="small">Double bed · Air-conditioned</p>
-        <p class="price" data-rate="Diplomatic Room">Rates on request</p>
-      </a>
       <a class="room rv d2" href="room-luxury-double.html" data-room="Luxury Double">
-        <figure><img src="images/luxury_double.webp" alt="Luxury Double Room" loading="lazy"><span class="go"><svg class="i"><use href="#aru"/></svg></span></figure>
+        <figure><img src="images/luxury_double.webp" alt="Luxury Double" loading="lazy"><span class="go"><svg class="i"><use href="#aru"/></svg></span></figure>
         <div class="meta"><h3 class="h3">Luxury Double</h3><span class="num">03</span></div>
         <p class="small">Sitting area · Smart TV</p>
         <p class="price" data-rate="Luxury Double">Rates on request</p>
       </a>
-      <a class="room rv d3" href="room-presidential.html" data-room="Presidential Suite">
+      <a class="room rv" href="room-luxury-suite.html" data-room="Luxury Suite">
+        <figure><img src="images/room_photos_soon.webp" alt="Luxury Suite" loading="lazy"><span class="go"><svg class="i"><use href="#aru"/></svg></span></figure>
+        <div class="meta"><h3 class="h3">Luxury Suite</h3><span class="num">04</span></div>
+        <p class="small">Suite · Air-conditioned</p>
+        <p class="price" data-rate="Luxury Suite">Rates on request</p>
+      </a>
+      <a class="room rv d1" href="room-diplomatic.html" data-room="Diplomatic Suite">
+        <figure><img src="images/diplomantic.webp" alt="Diplomatic Suite" loading="lazy"><span class="go"><svg class="i"><use href="#aru"/></svg></span></figure>
+        <div class="meta"><h3 class="h3">Diplomatic Suite</h3><span class="num">05</span></div>
+        <p class="small">Double bed · Air-conditioned</p>
+        <p class="price" data-rate="Diplomatic Suite">Rates on request</p>
+      </a>
+      <a class="room rv d2" href="room-presidential.html" data-room="Presidential Suite">
         <figure><img src="images/presidential.webp" alt="Presidential Suite" loading="lazy"><span class="go"><svg class="i"><use href="#aru"/></svg></span></figure>
-        <div class="meta"><h3 class="h3">Presidential Suite</h3><span class="num">04</span></div>
+        <div class="meta"><h3 class="h3">Presidential Suite</h3><span class="num">06</span></div>
         <p class="small">King bed · Work desk · TV</p>
         <p class="price" data-rate="Presidential Suite">Rates on request</p>
       </a>
@@ -202,7 +214,7 @@
     </div>
     <div class="fac">
       <ul id="facList" class="rv">
-        <li><button class="on" data-img="images/presidential.webp" data-d="Comfortable rooms for short and extended stays, from Deluxe Rooms to the Presidential Suite."><span class="n">01</span><span class="t">Hotel Accommodation</span><svg class="i"><use href="#ar"/></svg></button></li>
+        <li><button class="on" data-img="images/presidential.webp" data-d="Comfortable rooms for short and extended stays, from the Single Room to the Presidential Suite."><span class="n">01</span><span class="t">Hotel Accommodation</span><svg class="i"><use href="#ar"/></svg></button></li>
         <li><button data-img="images/restuarant.webp" data-d="Dining services in a welcoming environment, ideal for breakfast, business lunches and family dinners."><span class="n">02</span><span class="t">Restaurant</span><svg class="i"><use href="#ar"/></svg></button></li>
         <li><button data-img="images/conference_hall.webp" data-d="Spaces for meetings and corporate engagements, furnished with ergonomic seating and air-conditioning."><span class="n">03</span><span class="t">Conference Facilities</span><svg class="i"><use href="#ar"/></svg></button></li>
         <li><button data-img="images/pool.webp" data-d="A clean, well-kept pool with a poolside tent and shaded seating for a relaxing afternoon."><span class="n">04</span><span class="t">Swimming Pool</span><svg class="i"><use href="#ar"/></svg></button></li>
@@ -211,7 +223,7 @@
       </ul>
       <div class="view rv d1">
         <div class="pic" id="facPic"><img src="images/presidential.webp" alt=""></div>
-        <div class="cap"><h3 class="h3" id="facTitle">Hotel Accommodation</h3><p class="muted" id="facDesc" style="font-size:16px">Comfortable rooms for short and extended stays, from Deluxe Rooms to the Presidential Suite.</p></div>
+        <div class="cap"><h3 class="h3" id="facTitle">Hotel Accommodation</h3><p class="muted" id="facDesc" style="font-size:16px">Comfortable rooms for short and extended stays, from the Single Room to the Presidential Suite.</p></div>
       </div>
     </div>
   </div>

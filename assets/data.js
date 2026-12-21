@@ -43,10 +43,12 @@
       // tiny deterministic random so every visitor sees the same history
       let s = 20261; const rnd = () => (s = (s * 1103515245 + 12345) % 2147483648) / 2147483648;
       const types = [
-        { id: 1, name: 'Deluxe Room', floor: 1, rate: 45000, published: false, sort: 1, count: 8 },
-        { id: 2, name: 'Diplomatic Room', floor: 2, rate: 55000, published: false, sort: 2, count: 6 },
+        { id: 5, name: 'Single Room', floor: 1, rate: 35000, published: false, sort: 1, maxGuests: 1, count: 0 },
+        { id: 1, name: 'Deluxe Room', floor: 1, rate: 45000, published: false, sort: 2, count: 8 },
         { id: 3, name: 'Luxury Double', floor: 3, rate: 65000, published: false, sort: 3, count: 6 },
-        { id: 4, name: 'Presidential Suite', floor: 4, rate: 120000, published: false, sort: 4, count: 4 },
+        { id: 6, name: 'Luxury Suite', floor: 3, rate: 85000, published: false, sort: 4, count: 0 },
+        { id: 2, name: 'Diplomatic Suite', floor: 2, rate: 55000, published: false, sort: 5, count: 6 },
+        { id: 4, name: 'Presidential Suite', floor: 4, rate: 120000, published: false, sort: 6, count: 4 },
       ];
       const rooms = [];
       types.forEach(t => { for (let i = 1; i <= t.count; i++) rooms.push({ no: `${t.floor}0${i}`, typeId: t.id, status: 'available' }); delete t.count; });
