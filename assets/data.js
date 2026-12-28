@@ -24,7 +24,7 @@
     S.rooms.forEach(r => r.type = nameOf(r.typeId));
     S.reservations.forEach(r => r.type = nameOf(r.typeId));
     S.payments.forEach(p => p.ref = ref(p));
-    (S.menu || []).forEach(m => m.outlet = m.outlet || 'Restaurant');
+    (S.menu || []).forEach(m => { m.outlet = m.outlet || 'Restaurant'; m.area = m.area || null; });
     S.people = S.people || {}; S.conferences = S.conferences || [];
     S.confPrices = S.confPrices && S.confPrices['Banquet hall'] != null ? S.confPrices : { 'Banquet hall': 90000, 'Conference hall': 90000 };
     S.corporates = S.corporates || [];
@@ -158,8 +158,8 @@
       },
       async saveMenuItem(m) {
         let row = m.id && st.menu.find(x => x.id === m.id);
-        if (row) { logPrice(m.name, 'Menu', row.price, m.price); Object.assign(row, { name: m.name, cat: m.cat, price: m.price, available: m.available }); }
-        else { row = { id: st.next.menu++, name: m.name, cat: m.cat, price: m.price, available: m.available !== false, sort: st.menu.length + 1 }; st.menu.push(row); }
+        if (row) { logPrice(m.name, 'Menu', row.price, m.price); Object.assign(row, { name: m.name, cat: m.cat, price: m.price, available: m.available, outlet: m.outlet, area: m.area }); }
+        else { row = { id: st.next.menu++, name: m.name, cat: m.cat, price: m.price, outlet: m.outlet, area: m.area, available: m.available !== false, sort: st.menu.length + 1 }; st.menu.push(row); }
         persist(); return clone(row);
       },
       async deleteMenuItem(id) { st.menu = st.menu.filter(x => x.id !== id); persist(); },

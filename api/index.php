@@ -76,7 +76,8 @@ try {
    ===================================================================== */
 function o_type(array $r): array { return ['id' => (int)$r['id'], 'name' => $r['name'], 'floor' => (int)$r['floor'], 'rate' => (float)$r['rate'], 'published' => (bool)$r['published'], 'maxGuests' => (int)($r['max_guests'] ?? 2), 'sort' => (int)$r['sort'], 'updatedAt' => date('c', strtotime($r['updated_at']))]; }
 function o_room(array $r): array { return ['no' => $r['no'], 'typeId' => (int)$r['type_id'], 'status' => $r['status']]; }
-function o_menu(array $r): array { return ['id' => (int)$r['id'], 'name' => $r['name'], 'cat' => $r['category'], 'price' => (float)$r['price'], 'available' => (bool)$r['available'], 'outlet' => $r['outlet'] ?? 'Restaurant', 'sort' => (int)$r['sort']]; }
+function o_menu(array $r): array { return ['id' => (int)$r['id'], 'name' => $r['name'], 'cat' => $r['category'], 'price' => (float)$r['price'], 'available' => (bool)$r['available'], 'outlet' => $r['outlet'] ?? 'Restaurant', 'sort' => (int)$r['sort'],
+  'area' => $r['area'] ?? null, 'priceFrom' => (bool)($r['price_from'] ?? 0), 'note' => $r['note'] ?? '', 'stockItemId' => nid($r['stock_item_id'] ?? null), 'stockQty' => (float)($r['stock_qty'] ?? 1)]; }
 function o_res(array $r): array {
   return ['id' => (int)$r['id'], 'guest' => $r['guest'], 'phone' => $r['phone'] ?? '', 'typeId' => (int)$r['type_id'], 'unit' => $r['room_no'] ?? '',
     'checkIn' => $r['check_in'], 'checkOut' => $r['check_out'], 'guests' => (int)$r['guests'], 'status' => $r['status'], 'source' => $r['source'],
@@ -381,7 +382,7 @@ function act_deleteRoom(array $b): array {
 function order_ok(string $role, string $where, string $outlet): void {
   if ($role === 'Front desk' && (!str_starts_with($where, 'Room ') || $outlet !== 'Restaurant')) fail(403, 'Front desk can only take room-service orders.');
   if (in_array($role, ['Restaurant', 'Kitchen'], true) && $outlet !== 'Restaurant') fail(403, 'Bar and laundry orders are handled by their own staff.');
-  if ($role === 'Bar' && $outlet !== 'Bar') fail(403, 'The bar can only take bar and nightclub orders.');
+  if ($role === 'Bar' && $outlet !== 'Bar') fail(403, 'The bar can only take bar and lounge orders.');
   if ($role === 'Housekeeping' && $outlet !== 'Laundry') fail(403, 'Housekeeping handles laundry orders.');
   if (in_array($role, ['Accounts', 'Supply officer'], true)) fail(403, 'Your role does not take orders.');
 }
@@ -635,22 +636,29 @@ function act_saveType(array $b): array {
 }
 
 function act_saveMenuItem(array $b): array {
-  $role = need('Restaurant', 'Bar', 'Manager');
+  $role = need('Restaurant', 'Bar', 'Manager', 'Housekeeping');
   $id = isset($b['id']) && $b['id'] ? int_in($b, 'id', 1) : null;
-  $outlet = ($b['outlet'] ?? '') === 'Bar' ? 'Bar' : 'Restaurant';
-  $name = str_in($b, 'name', 120); $cat = str_in($b, 'cat', 60, false) ?: 'Mains';
-  $price = num_in($b, 'price', 0, 1e9); $avail = !array_key_exists('available', $b) || bool_in($b, 'available');
+  $outlet = in_array($b['outlet'] ?? '', ['Bar', 'Laundry'], true) ? $b['outlet'] : 'Restaurant';
+  $avail = !array_key_exists('available', $b) || bool_in($b, 'available');
   if ($id) {
     $old = row('select * from menu_items where id = ?', [$id]) ?? fail(404, 'Dish not found');
-    if ($role !== 'Manager' && $old['outlet'] !== ($role === 'Bar' ? 'Bar' : 'Restaurant')) fail(403, 'That item is on another menu.');
-    if ($role !== 'Manager') $outlet = $old['outlet'];
-    if ($role !== 'Manager' && ($old['name'] !== $name || $old['category'] !== $cat || abs((float)$old['price'] - $price) > 0.004)) fail(403, 'Only a manager can change menu prices or names');
-    q('update menu_items set name=?, category=?, price=?, available=?, outlet=? where id=?', [$name, $cat, $price, $avail ? 1 : 0, $outlet, $id]);
-    log_price($name, 'Menu', (float)$old['price'], $price);
+    if ($role !== 'Manager') {   // staff switch their own items on and off; prices and names are the manager's
+      if ($old['outlet'] !== (['Bar' => 'Bar', 'Housekeeping' => 'Laundry'][$role] ?? 'Restaurant')) fail(403, 'That item is on another menu.');
+      if (str_in($b, 'name', 120) !== $old['name'] || abs(num_in($b, 'price', 0, 1e9) - (float)$old['price']) > 0.004) fail(403, 'Only a manager can change menu prices or names');
+      q('update menu_items set available = ? where id = ?', [$avail ? 1 : 0, $id]);
+      return o_menu(row('select * from menu_items where id = ?', [$id]));
+    }
+  } elseif ($role !== 'Manager') fail(403, 'Only a manager can add dishes');
+  $area = $outlet === 'Bar' ? one_of($b, 'area', BAR_AREAS) : null;
+  $name = str_in($b, 'name', 120); $cat = str_in($b, 'cat', 60, false) ?: 'Mains';
+  $price = num_in($b, 'price', 0, 1e9);
+  if ($id) {
+    q('update menu_items set name=?, category=?, price=?, available=?, outlet=?, area=? where id=?', [$name, $cat, $price, $avail ? 1 : 0, $outlet, $area, $id]);
+    log_price(mb_substr($name . ($area ? " ($area)" : ''), 0, 120), 'Menu', (float)$old['price'], $price);
   } else {
-    if ($role !== 'Manager') fail(403, 'Only a manager can add dishes');
-    $sort = (int)val('select coalesce(max(sort), 0) + 1 from menu_items');
-    q('insert into menu_items (name, category, price, available, outlet, sort) values (?,?,?,?,?,?)', [$name, $cat, $price, $avail ? 1 : 0, $outlet, $sort]);
+    // after the last item of its category, so it shows with its neighbours
+    $sort = (int)(val('select max(sort) from menu_items where outlet = ? and area <=> ? and category = ?', [$outlet, $area, $cat]) ?? val('select coalesce(max(sort), 0) + 1 from menu_items where sort < 9000'));
+    q('insert into menu_items (name, category, price, available, outlet, area, sort) values (?,?,?,?,?,?,?)', [$name, $cat, $price, $avail ? 1 : 0, $outlet, $area, $sort]);
     $id = (int)db()->lastInsertId();
   }
   return o_menu(row('select * from menu_items where id = ?', [$id]));

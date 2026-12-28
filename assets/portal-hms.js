@@ -863,13 +863,13 @@
       stockStore = d.stores.includes(stockStore) ? stockStore : d.stores[0];
       const items = d.items.filter(i => i.store === stockStore), low = items.filter(i => i.active && i.qty <= i.reorder);
       const moves = d.moves.filter(m => items.some(i => i.id === m.itemId)).slice(0, 40);
-      const barMenu = C.role === 'Manager' && stockStore === 'Bar' ? C.S.menu.filter(m => m.outlet === 'Bar') : [];
+      const barMenu = C.role === 'Manager' && stockStore === 'Bar' ? C.S.menu.filter((m, i, all) => m.outlet === 'Bar' && all.findIndex(x => x.outlet === 'Bar' && x.name === m.name) === i).sort((a, b) => a.name.localeCompare(b.name)) : [];   // each drink once, though it is on several bars' lists
       return `${d.stores.length > 1 ? `<div class="toolbar"><div class="chips">${d.stores.map(s => `<button class="chip${s === stockStore ? ' on' : ''}" data-x="stk-store" data-s="${s}">${s} store<span>${d.items.filter(i => i.store === s).length}</span></button>`).join('')}</div></div>` : ''}
         ${low.length ? `<div class="card problem" style="margin-bottom:16px"><svg class="i"><use href="#i-alert"/></svg><div><b>${pl(low.length, 'item')} at or below the reorder level</b><p>${low.map(i => E(i.name)).join(', ')}</p></div></div>` : ''}
         <div class="card">${tbl(['Item', 'In stock', 'Reorder at', ''], items.map(i => `<tr${i.active ? '' : ' style="opacity:.55"'}><td><b>${E(i.name)}</b></td>
           <td class="num"${i.qty <= i.reorder ? ' style="color:var(--bad)"' : ''}><b>${+i.qty.toFixed(3)}</b> ${E(i.unit)}</td><td class="num">${i.reorder} ${E(i.unit)}</td>
           <td style="text-align:right;white-space:nowrap">${isRole('Manager', 'Supply officer', 'Kitchen', 'Restaurant', 'Bar') ? `<button class="btn line sm" data-x="stk-issue" data-id="${i.id}">Issue</button> <button class="btn ghost sm" data-x="stk-adj" data-id="${i.id}">Count</button>` : ''}</td></tr>`), `No items in the ${stockStore} store yet. Items are added when a purchase is received, or with Add item.`)}</div>
-        ${barMenu.length ? `<div class="card" style="margin-top:16px"><div class="ch"><div><h3>Bar menu → stock</h3><p>Link each drink to the stock it uses, so a sale takes it out of the store</p></div></div>
+        ${barMenu.length ? `<div class="card" style="margin-top:16px"><div class="ch"><div><h3>Bar menu → stock</h3><p>Link each drink to the stock it uses, so a sale at any bar takes it out of the store</p></div></div>
           ${tbl(['Menu item', 'Uses stock item', 'Per sale', ''], barMenu.map(m => `<tr data-lm="${m.id}"><td><b>${E(m.name)}</b></td><td><select class="inp" data-k="sid"><option value="">Not tracked</option>${items.map(i => `<option value="${i.id}"${i.id === m.stockItemId ? ' selected' : ''}>${E(i.name)} (${E(i.unit)})</option>`).join('')}</select></td>
             <td><input class="inp" style="width:80px" type="number" min="0.001" step="any" data-k="qty" value="${m.stockQty || 1}"></td><td style="text-align:right"><button class="btn line sm" data-x="stk-link" data-id="${m.id}">Save</button></td></tr>`))}</div>` : ''}
         <div class="card" style="margin-top:16px"><div class="ch"><div><h3>Recent movements</h3><p>Purchases, sales, issues and counts</p></div></div>
@@ -966,7 +966,7 @@
       case 'stk-adj': stockAdjust(id, 'adjust'); return true;
       case 'stk-link': {
         const row = t.closest('tr'), sid = +row.querySelector('[data-k="sid"]').value || null, qty = +row.querySelector('[data-k="qty"]').value || 1;
-        call('linkMenuStock', { menuId: id, stockItemId: sid, stockQty: qty }).then(m => { const cur = C.S.menu.find(y => y.id === id); if (cur) Object.assign(cur, m, { stockItemId: sid, stockQty: qty }); C.toast(`${m.name} ${sid ? 'linked to stock' : 'not tracked'}`); })
+        call('linkMenuStock', { menuId: id, stockItemId: sid, stockQty: qty }).then(m => { C.S.menu.filter(y => y.outlet === 'Bar' && y.name === m.name).forEach(y => Object.assign(y, { stockItemId: sid, stockQty: qty })); C.toast(`${m.name} ${sid ? 'linked to stock' : 'not tracked'}`); })
           .catch(e => C.toast(C.friendly(e), true));
         return true;
       }

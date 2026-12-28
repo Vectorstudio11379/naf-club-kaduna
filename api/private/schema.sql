@@ -67,7 +67,10 @@ create table if not exists menu_items (
   category   varchar(60) not null,
   price      decimal(12,2) not null,
   available  tinyint(1) not null default 1,
-  outlet     enum('Restaurant', 'Bar', 'Laundry') not null default 'Restaurant',   -- Bar = bar and nightclub menu; Laundry = laundry price list
+  outlet     enum('Restaurant', 'Bar', 'Laundry') not null default 'Restaurant',   -- Bar = a bar or lounge menu; Laundry = laundry price list
+  area       varchar(40) null,                       -- which bar's price list: VIP 228 Lounge, Regular 228 Lounge, Pool bar, Garden / Bush bar, Nightclub
+  price_from tinyint(1) not null default 0,          -- the price is a minimum; staff enter the actual price on the order
+  note       varchar(255) null,
   stock_item_id int unsigned null,                   -- bar stock reduced by stock_qty when this item is sold
   stock_qty  decimal(10,3) not null default 1,
   sort       int not null default 0,

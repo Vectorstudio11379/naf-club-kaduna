@@ -73,8 +73,6 @@
   const balance = r => Math.max(0, (r.amount || 0) - (r.paid || 0) - (r.writtenOff || 0));   // room charges still to pay
   const who = id => (id && S && S.people && S.people[id]) || '';           // staff name for a "done by" id
   const when = dt => { if (!dt) return ''; const d = new Date(dt.replace(' ', 'T')); return `${fmtD(iso(d))} ${d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`; };
-  const OUTLET_OF = where => /^(Bar|Nightclub)\b/.test(where) ? 'Bar' : 'Restaurant';
-  const myOutlet = () => role === 'Bar' ? 'Bar' : role === 'Housekeeping' ? 'Laundry' : 'Restaurant';
   const named = r => { r.type = (typeById(r.typeId) || {}).name || r.type || ''; return r; };
 
   /* ---------------- ui helpers ---------------- */
@@ -335,11 +333,18 @@
   const PLACES = {
     table: { label: 'Restaurant', sub: 'A table in the restaurant', icon: 'i-dish', outlet: 'Restaurant', title: 'New restaurant order', field: 'Table' },
     room: { label: 'Room service', sub: 'A guest in an occupied room', icon: 'i-bed', outlet: 'Restaurant', title: 'New room-service order', field: 'Room' },
-    bar: { label: 'Bar', sub: 'A guest at the bar', icon: 'i-glass', outlet: 'Bar', title: 'New bar order', field: 'Where' },
-    club: { label: 'Nightclub', sub: 'A guest in the nightclub', icon: 'i-music', outlet: 'Bar', title: 'New nightclub order', field: 'Where' },
+    vip: { label: 'VIP 228 Lounge', sub: 'VIP lounge prices', icon: 'i-glass', outlet: 'Bar', area: 'VIP 228 Lounge', title: 'New VIP 228 Lounge order' },
+    regular: { label: 'Regular 228 Lounge', sub: 'Regular lounge prices', icon: 'i-glass', outlet: 'Bar', area: 'Regular 228 Lounge', title: 'New Regular 228 Lounge order' },
+    pool: { label: 'Pool bar', sub: 'Poolside prices', icon: 'i-glass', outlet: 'Bar', area: 'Pool bar', title: 'New pool bar order' },
+    garden: { label: 'Garden / Bush bar', sub: 'Garden and bush bar prices', icon: 'i-glass', outlet: 'Bar', area: 'Garden / Bush bar', title: 'New garden bar order' },
+    club: { label: 'Nightclub', sub: 'A guest in the nightclub', icon: 'i-music', outlet: 'Bar', area: 'Nightclub', title: 'New nightclub order' },
     laundry: { label: 'Laundry', sub: 'Laundry for a guest room', icon: 'i-list', outlet: 'Laundry', title: 'New laundry order', field: 'Room' },
   };
-  const placesFor = () => ({ 'Front desk': ['room'], Restaurant: ['table', 'room'], Bar: ['bar', 'club'], Housekeeping: ['laundry'] })[role] || ['table', 'room', 'bar', 'club', 'laundry'];
+  const BARS = ['VIP 228 Lounge', 'Regular 228 Lounge', 'Pool bar', 'Garden / Bush bar', 'Nightclub'];   // same names as BAR_AREAS in api/private/lib.php
+  const placesFor = () => {   // the nightclub shows once a manager gives it a price list
+    const bars = ['vip', 'regular', 'pool', 'garden', 'club'].filter(k => k !== 'club' || S.menu.some(m => m.area === 'Nightclub'));
+    return ({ 'Front desk': ['room'], Restaurant: ['table', 'room'], Bar: bars, Housekeeping: ['laundry'] })[role] || ['table', 'room', ...bars, 'laundry'];
+  };
   function orderForm() {
     const list = placesFor();
     if (list.length === 1) return orderFormFor(list[0]);
@@ -349,37 +354,48 @@
     });
   }
   function orderFormFor(place) {
-    const qty = {}, pl = PLACES[place], outlet = pl.outlet;
-    const where = { table: [...Array.from({ length: 8 }, (_, i) => 'Table ' + (i + 1)), 'Takeaway'], bar: ['Bar'], club: ['Nightclub'],
-      room: S.rooms.filter(r => r.status === 'occupied').map(r => 'Room ' + r.no + (occupantOf(r.no) ? ' · ' + occupantOf(r.no).guest : '')) }[place]
-      || S.rooms.filter(r => r.status === 'occupied').map(r => 'Room ' + r.no + (occupantOf(r.no) ? ' · ' + occupantOf(r.no).guest : ''));
+    const qty = {}, own = {}, pl = PLACES[place], outlet = pl.outlet;
+    const rooms = () => S.rooms.filter(r => r.status === 'occupied').map(r => 'Room ' + r.no + (occupantOf(r.no) ? ' · ' + occupantOf(r.no).guest : ''));
+    const where = pl.area ? [pl.area] : place === 'table' ? [...Array.from({ length: 8 }, (_, i) => 'Table ' + (i + 1)), 'Takeaway'] : rooms();
     const scPct = place === 'room' ? (POL().roomServicePct || 0) : place === 'table' ? (POL().diningServicePct || 0) : 0;
-    const menu = S.menu.filter(m => m.available && m.outlet === outlet);
+    const menu = S.menu.filter(m => m.available && m.outlet === outlet && (!pl.area || m.area === pl.area)), cats = [...new Set(menu.map(m => m.cat))];
     if (!where.length) return toast(`No rooms are occupied, so there is nobody to take a ${place === 'laundry' ? 'laundry' : 'room-service'} order for`, true);
+    const line = m => `<div class="mi" data-n="${esc((m.name + ' ' + m.cat).toLowerCase())}" data-c="${esc(m.cat)}"><div>${esc(m.name)}<small>${m.priceFrom ? 'from ' : ''}${naira(m.price)}${m.note ? ' · ' + esc(m.note) : ''}</small>
+        ${m.priceFrom ? `<label class="own" id="w${m.id}" hidden>Price each (₦) <input class="inp num" type="number" min="${m.price}" step="100" inputmode="numeric" value="${m.price}" data-own="${m.id}"></label>` : ''}</div>
+      <div class="step"><button type="button" data-d="-1" data-i="${m.id}" aria-label="Remove one ${esc(m.name)}">−</button><span id="q${m.id}">0</span><button type="button" data-d="1" data-i="${m.id}" aria-label="Add one ${esc(m.name)}">+</button></div></div>`;
     openModal(pl.title, `
       <form class="form" id="fOrd" novalidate>
-        ${where.length > 1 ? `<div class="full"><label for="oW">${pl.field}</label><select id="oW">${opt(where, where[0])}</select>
-          <p class="hint">${place === 'room' ? 'Only occupied rooms are listed. ' : ''}Sold-out items are hidden.</p></div>`
-          : `<input type="hidden" id="oW" value="${esc(where[0])}"><div class="full"><p class="hint">Sold-out items are hidden.</p></div>`}
-        <div class="full"><label>Items</label>
-          <div class="menu-list">${menu.map(m => `<div class="mi"><div>${esc(m.name)}<small>${esc(m.cat)} · ${naira(m.price)}</small></div>
-            <div class="step"><button type="button" data-d="-1" data-i="${m.id}" aria-label="Remove one ${esc(m.name)}">−</button><span id="q${m.id}">0</span><button type="button" data-d="1" data-i="${m.id}" aria-label="Add one ${esc(m.name)}">+</button></div></div>`).join('') || `<p class="empty">Nothing is available on the ${outlet === 'Bar' ? 'bar' : outlet === 'Laundry' ? 'laundry price list' : 'restaurant'} menu. A manager adds items under Prices → Menus.</p>`}</div>
-          ${scPct ? `<div class="total" style="border:0;padding-bottom:0"><span class="muted">Room-service charge (${scPct}%)</span><b id="oSc">₦0</b></div>` : ''}
+        ${where.length > 1 || !pl.area ? `<div class="full"><label for="oW">${pl.field}</label><select id="oW">${opt(where, where[0])}</select>
+          ${place === 'room' ? '<p class="hint">Only occupied rooms are listed.</p>' : ''}</div>` : `<input type="hidden" id="oW" value="${esc(where[0])}">`}
+        <div class="full">${menu.length > 12 ? filterBar('ord', cats, 'Find an item') : '<label>Items</label>'}
+          <div class="menu-list" id="ordList">${cats.map(c => `<section data-grp><h4>${esc(c)}</h4>${menu.filter(m => m.cat === c).map(line).join('')}</section>`).join('') || `<p class="empty">Nothing is available on the ${pl.area ? esc(pl.area) : outlet === 'Laundry' ? 'laundry' : 'restaurant'} price list. A manager adds items under Prices → Menus.</p>`}</div>
+          <p class="empty" id="ordNone" hidden>Nothing matches. Sold-out items are hidden.</p>
+          <div class="picked" id="oPick" aria-live="polite"></div>
+          ${scPct ? `<div class="total" style="border:0;padding-bottom:0"><span class="muted">${place === 'room' ? 'Room-service' : 'Service'} charge (${scPct}%)</span><b id="oSc">₦0</b></div>` : ''}
           <div class="total"><span class="muted">Order total</span><b id="oTot">₦0</b></div><p class="err" id="oErr"></p></div>
         <div class="full m-foot"><button type="button" class="btn ghost" data-close>Cancel</button><button class="btn primary">${outlet === 'Restaurant' ? 'Send to kitchen' : 'Save order'}</button></div>
       </form>`, b => {
-      const sub = () => sum(menu, m => (qty[m.id] || 0) * m.price), sc = () => Math.round(sub() * scPct) / 100;
+      const priceOf = m => m.priceFrom ? (own[m.id] != null ? own[m.id] : m.price) : m.price;
+      const sub = () => sum(menu, m => (qty[m.id] || 0) * priceOf(m)), sc = () => Math.round(sub() * scPct) / 100;
+      const draw = () => { $('oErr').textContent = ''; if ($('oSc')) $('oSc').textContent = naira(sc()); $('oTot').textContent = naira(sub() + sc());
+        $('oPick').textContent = menu.filter(m => qty[m.id]).map(m => `${qty[m.id]}× ${m.name}`).join(', '); };
+      wireFilter('ord', 'ordList', 'ordNone');
       $$('[data-d]', b).forEach(x => x.addEventListener('click', () => {
         const i = +x.dataset.i; qty[i] = Math.max(0, (qty[i] || 0) + +x.dataset.d); $('q' + i).textContent = qty[i];
-        if ($('oSc')) $('oSc').textContent = naira(sc()); $('oTot').textContent = naira(sub() + sc());
+        x.closest('.mi').classList.toggle('on', qty[i] > 0); if ($('w' + i)) $('w' + i).hidden = !qty[i];
+        draw();
       }));
+      $$('[data-own]', b).forEach(x => x.addEventListener('input', () => { own[x.dataset.own] = +x.value; draw(); }));
       $('fOrd').addEventListener('submit', async e => {
         e.preventDefault();
-        const items = menu.filter(m => qty[m.id]).map(m => ({ id: m.id, name: m.name, qty: qty[m.id], price: m.price }));
-        if (!items.length) return ($('oErr').textContent = 'Add at least one item.');
+        const picked = menu.filter(m => qty[m.id]), low = picked.find(m => !(priceOf(m) >= m.price));
+        if (!picked.length) return ($('oErr').textContent = 'Add at least one item.');
+        if (low) return ($('oErr').textContent = `${low.name} starts at ${naira(low.price)}.`);
+        const items = picked.map(m => ({ id: m.id, name: m.name, qty: qty[m.id], price: priceOf(m) }));
+        const at = $('oW').value.split(' · ')[0];
         closeModal();
         let o;
-        await act(async () => { o = await DB.saveOrder({ where: $('oW').value.split(' · ')[0], outlet, items, status: 'new', time: timeNow(), date: TODAY }); S.orders.unshift(o); },
+        await act(async () => { o = await DB.saveOrder({ where: at, outlet, items, status: 'new', time: timeNow(), date: TODAY }); S.orders.unshift(o); },
           () => outlet === 'Restaurant' ? `Order ${oc(o)} sent to the kitchen` : `Order ${oc(o)} saved`);
       });
     });
@@ -634,7 +650,7 @@
         ${line('Phone bookings unpaid', S.reservations.filter(r => r.status === 'pending' && r.deadline).length)}</div>
       <div class="card"><div class="ch"><div><h3>Outlets today</h3><p>Orders paid or charged</p></div><a class="btn ghost sm" href="#restaurant">Orders</a></div>
         ${line('Restaurant', naira(outlet(o => o.outlet === 'Restaurant' && !/^Room /.test(o.where))))}${line('Room service', naira(outlet(o => o.outlet === 'Restaurant' && /^Room /.test(o.where))))}
-        ${line('Bar', naira(outlet(o => o.outlet === 'Bar' && o.where !== 'Nightclub')))}${line('Nightclub', naira(outlet(o => o.where === 'Nightclub')))}${line('Laundry', naira(outlet(o => o.outlet === 'Laundry')))}</div>
+        ${BARS.slice(0, 4).map(a => line(a, naira(outlet(o => o.outlet === 'Bar' && o.where === a)))).join('')}${(x => x ? line('Nightclub & other bar', naira(x)) : '')(outlet(o => o.outlet === 'Bar' && !BARS.slice(0, 4).includes(o.where)))}${line('Laundry', naira(outlet(o => o.outlet === 'Laundry')))}</div>
       <div class="card"><div class="ch"><div><h3>Halls</h3><p>Banquet and conference hall bookings ahead</p></div><a class="btn ghost sm" href="#conference">Halls</a></div>
         ${line('Bookings ahead', hall.length)}${line('Quotes awaiting approval', quotes.length)}${line('Deposits received', naira(deposits))}${line('Balance to collect', naira(sum(hall, k => Math.max(0, k.amount - (k.paid || 0)))))}</div>
     </div>`;
@@ -765,12 +781,12 @@
         <div class="of"><b>${naira(orderTotal(o))}</b>${role === 'Kitchen' && c === 'served' ? '<span class="small">Waiting for the bill</span>' : `<button class="btn ${c === 'served' ? 'primary' : 'line'} sm" data-ord="${o.id}">${next[c]}</button>`}</div>
         ${role !== 'Kitchen' && (c === 'new' || role === 'Manager') ? `<button class="linkbtn" data-void="${o.id}">Void</button>` : ''}
       </article>`; };
-    const sub = role === 'Bar' ? 'Bar and nightclub orders, from serving to payment.' : role === 'Housekeeping' ? 'Laundry for guest rooms: received, washing, delivered, then paid or added to the guest\'s bill.'
+    const sub = role === 'Bar' ? 'Orders from every bar and lounge, from serving to payment.' : role === 'Housekeeping' ? 'Laundry for guest rooms: received, washing, delivered, then paid or added to the guest\'s bill.'
       : role === 'Kitchen' ? 'Start each order when you pick it up and mark it served when it leaves the kitchen.' : role === 'Front desk'
       ? 'Room-service orders for guests in their rooms. When an order is served, add it to the guest\'s room bill.'
       : 'Table and room-service orders, from kitchen to payment.';
     const stat = (label, value, note, tone = '') => `<div class="ostat${tone ? ' ' + tone : ''}"><span>${label}</span><b class="num">${value}</b><small>${note}</small></div>`;
-    return head(role === 'Front desk' ? 'Room service' : role === 'Bar' ? 'Bar & nightclub' : role === 'Housekeeping' ? 'Laundry' : 'Restaurant', 'Orders', sub,
+    return head(role === 'Front desk' ? 'Room service' : role === 'Bar' ? 'Bars & lounges' : role === 'Housekeeping' ? 'Laundry' : 'Restaurant', 'Orders', sub,
       role === 'Kitchen' ? '' : `<button class="btn primary" data-do="newOrd"><svg class="i"><use href="#i-plus"/></svg>New order</button>`) + `
     <div class="ostats">
       ${stat('Open', open.length, open.length ? `${open.filter(o => (mins(o) || 0) >= 20).length || 'None'} waiting over 20 min` : 'Nothing cooking', open.some(o => (mins(o) || 0) >= 20) ? 'warn' : '')}
@@ -790,15 +806,49 @@
         : '<p class="empty">Nothing settled yet today.</p>'}</div>`;
   };
 
-  /* Restaurant staff: switch dishes on/off (prices are managed on the Prices page) */
-  V.menu = () => {
-    const mine = S.menu.filter(m => role === 'Manager' || m.outlet === myOutlet());
-    const cats = [...new Set(mine.map(m => m.cat))], off = mine.filter(m => !m.available).length;
-    return head(role === 'Bar' ? 'Bar & nightclub' : role === 'Housekeeping' ? 'Laundry' : 'Restaurant', role === 'Housekeeping' ? 'Laundry prices' : 'Menu', `Switch a dish off when it runs out and it disappears from new orders. ${off ? `${off} item${off > 1 ? 's' : ''} sold out.` : 'Everything is available.'}${role === 'Manager' ? '' : ' Only a manager can change prices.'}`) + `
-    <div class="split2">${cats.map(c => `<div class="card"><div class="ch"><div><h3>${esc(c)}</h3></div></div><div class="rowlist">${mine.filter(m => m.cat === c).map(m =>
-      `<div class="ri${m.available ? '' : ' sold'}"><div class="grow"><b>${esc(m.name)}</b><small>${naira(m.price)}${m.available ? '' : ' · sold out'}</small></div>
-        <button class="sw" role="switch" aria-checked="${m.available}" aria-label="${esc(m.name)} available" data-menu="${m.id}"></button></div>`).join('')}</div></div>`).join('') || `<div class="card"><p class="empty">No items on this menu yet. A manager adds them under Prices → Menus${role === 'Bar' ? ', choosing "Bar &amp; nightclub"' : ''}.</p></div>`}</div>`;
+  /* every price list: the restaurant, one for each bar, and laundry */
+  const menuKey = m => m.outlet === 'Bar' ? (m.area || NOBAR) : m.outlet;
+  const menusFor = r => ({ Restaurant: ['Restaurant'], Bar: BARS, Housekeeping: ['Laundry'] })[r] || ['Restaurant', ...BARS, 'Laundry'];
+  const NOBAR = 'Bar items to sort';   // added before each bar had its own list; a manager gives them a bar
+  const menuFields = k => k === 'Restaurant' || k === 'Laundry' ? { outlet: k, area: null } : { outlet: 'Bar', area: k };
+  let menuTab = null;
+  const menuTabs = () => {   // lists with something on them, plus the empty ones for a manager
+    const has = k => S.menu.some(m => menuKey(m) === k), list = menusFor(role).filter(k => role === 'Manager' || has(k));
+    if (role === 'Manager' && has(NOBAR)) list.push(NOBAR);
+    if (!list.includes(menuTab)) menuTab = list[0] || menusFor(role)[0];
+    return list.length > 1 ? `<div class="chips" style="margin-bottom:12px">${list.map(k => `<button class="chip${k === menuTab ? ' on' : ''}" data-mtab="${esc(k)}">${esc(k)}<span>${S.menu.filter(m => menuKey(m) === k).length}</span></button>`).join('')}</div>` : '';
   };
+  /* search + category filter for a long list; rows carry data-n (search text) and data-c (category) */
+  const FIL = {};
+  const filterBar = (k, cats, ph) => `<div class="fbar"><input class="inp" type="search" id="f-${k}" placeholder="${ph}" aria-label="${ph}" autocomplete="off">
+    ${cats.length > 1 ? `<select class="inp" id="c-${k}" aria-label="Category"><option value="">All categories</option>${cats.map(c => `<option>${esc(c)}</option>`).join('')}</select>` : ''}</div>`;
+  function wireFilter(k, listId, noneId, remember) {
+    const q = $('f-' + k), c = $('c-' + k), list = $(listId); if (!q || !list) return;
+    const run = () => {
+      const words = q.value.trim().toLowerCase().split(/\s+/).filter(Boolean), cat = c ? c.value : ''; let shown = 0;
+      $$('[data-n]', list).forEach(r => { const ok = (!cat || r.dataset.c === cat) && words.every(w => r.dataset.n.includes(w)); r.hidden = !ok; shown += ok; });
+      $$('[data-grp]', list).forEach(g => g.hidden = !g.querySelector('[data-n]:not([hidden])'));
+      if ($(noneId)) $(noneId).hidden = shown > 0;
+      if (remember) FIL[k] = { q: q.value, c: cat, tab: menuTab };
+    };
+    const was = remember && FIL[k] && FIL[k].tab === menuTab ? FIL[k] : null;
+    if (was) { q.value = was.q; if (c) c.value = was.c; if (c && c.selectedIndex < 0) c.value = ''; }
+    q.addEventListener('input', run); c && c.addEventListener('change', run);
+    q.addEventListener('keydown', e => { if (e.key === 'Enter') e.preventDefault(); });
+    run();
+  }
+
+  /* staff: switch their items on/off (prices are managed on the Prices page) */
+  V.menu = () => {
+    const tabs = menuTabs(), mine = S.menu.filter(m => menuKey(m) === menuTab);
+    const cats = [...new Set(mine.map(m => m.cat))], off = mine.filter(m => !m.available).length;
+    return head(role === 'Bar' ? 'Bars & lounges' : role === 'Housekeeping' ? 'Laundry' : 'Restaurant', role === 'Housekeeping' ? 'Laundry prices' : 'Menu', `Switch an item off when it runs out and it disappears from new orders. ${off ? `${off} item${off > 1 ? 's' : ''} switched off.` : 'Everything is available.'}${role === 'Manager' ? '' : ' Only a manager can change prices.'}`) + tabs + (mine.length > 12 ? filterBar('menu', cats, 'Find an item') : '') + `
+    <div class="split2 menu-cards" id="menuCards">${cats.map(c => `<div class="card" data-grp><div class="ch"><div><h3>${esc(c)}</h3></div></div><div class="rowlist">${mine.filter(m => m.cat === c).map(m =>
+      `<div class="ri${m.available ? '' : ' sold'}" data-n="${esc((m.name + ' ' + c).toLowerCase())}" data-c="${esc(c)}"><div class="grow"><b>${esc(m.name)}</b><small>${m.priceFrom ? 'from ' : ''}${naira(m.price)}${m.available ? '' : ' · sold out'}${m.note ? ' · ' + esc(m.note) : ''}</small></div>
+        <button class="sw" role="switch" aria-checked="${m.available}" aria-label="${esc(m.name)} available" data-menu="${m.id}"></button></div>`).join('')}</div></div>`).join('') || '<div class="card"><p class="empty">No items on this menu yet. A manager adds them under Prices → Menus.</p></div>'}</div>
+    <p class="empty" id="menuNone" hidden>Nothing matches.</p>`;
+  };
+  AFTER.menu = () => wireFilter('menu', 'menuCards', 'menuNone', true);
 
   V.payments = () => {
     const mine = S.payments.filter(p => RC().depts.includes(p.dept));
@@ -1015,7 +1065,7 @@
 
   /* ================= PRICES (manager) ================= */
   V.prices = () => {
-    const cats = [...new Set(S.menu.map(m => m.cat))];
+    const tabs = menuTabs(), mine = S.menu.filter(m => menuKey(m) === menuTab), cats = [...new Set(mine.map(m => m.cat))];
     const upd = t => t.updatedAt ? fmtLong(iso(new Date(t.updatedAt))) : '—';
     return head('Management', 'Prices', 'Room rates and menu prices used across the portal. Rates switched to <b>On website</b> appear on the public Rooms page.') + `
     <div class="card"><div class="ch"><div><h3>Room rates</h3><p>Per night, in naira. New reservations use the current rate; existing bookings keep theirs.</p></div></div>
@@ -1034,21 +1084,23 @@
       <tbody><tr>${Object.entries(S.confPrices || {}).map(([k, v]) => `<td><input class="inp num" type="number" min="0" step="1000" value="${v}" name="${k}" aria-label="${k} price"></td>`).join('')}
       <td style="text-align:right"><button class="btn primary sm">Save</button></td></tr></tbody></table></form></div>
 
-    <div class="card" style="margin-top:16px"><div class="ch"><div><h3>Menus</h3><p>Restaurant and bar &amp; nightclub items. Edit a name, category or price, switch an item off when sold out, or add new ones.</p></div>
+    <div class="card" style="margin-top:16px"><div class="ch"><div><h3>Menus</h3><p>Each bar and lounge has its own price list. Pick a menu, then edit a name, category or price, or switch an item off when it's sold out.</p></div>
       <button class="btn primary sm" data-do="newDish"><svg class="i"><use href="#i-plus"/></svg>Add item</button></div>
-      <div class="tbl-wrap"><table class="edit"><thead><tr><th>Item</th><th>Menu</th><th>Category</th><th>Price (₦)</th><th>Available</th><th></th></tr></thead>
-      <tbody>${S.menu.map(m => `<tr data-dish="${m.id}">
-        <td><input class="inp" value="${esc(m.name)}" aria-label="Dish name" data-f="name"></td>
-        <td><select class="inp" data-f="outlet" aria-label="Menu" style="width:120px">${['Restaurant', 'Bar', 'Laundry'].map(o => `<option value="${o}"${m.outlet === o ? ' selected' : ''}>${o === 'Bar' ? 'Bar & club' : o}</option>`).join('')}</select></td>
-        <td><input class="inp" value="${esc(m.cat)}" list="catList" aria-label="Category" data-f="cat" style="width:130px"></td>
-        <td><input class="inp num" type="number" min="0" step="100" value="${m.price}" aria-label="${esc(m.name)} price" data-f="price"></td>
+      <div>${tabs}${mine.length > 12 ? filterBar('price', cats, 'Find an item') : ''}</div>
+      ${mine.length ? `<div class="tbl-wrap"><table class="edit"><thead><tr><th>Item</th><th>Category</th><th>Price (₦)</th>${menuTab === NOBAR ? '<th>Menu</th>' : ''}<th>Available</th><th></th></tr></thead>
+      <tbody id="priceRows">${mine.map(m => `<tr data-dish="${m.id}" data-n="${esc((m.name + ' ' + m.cat).toLowerCase())}" data-c="${esc(m.cat)}">
+        <td><input class="inp" value="${esc(m.name)}" aria-label="Item name" data-f="name" style="min-width:170px">${m.priceFrom ? '<div class="small">Price is “and above”</div>' : ''}</td>
+        <td><input class="inp" value="${esc(m.cat)}" list="catList" aria-label="Category" data-f="cat" style="width:150px"></td>
+        <td><input class="inp num" type="number" min="0" step="100" value="${m.price}" aria-label="${esc(m.name)} price" data-f="price" style="width:110px"></td>
+        ${menuTab === NOBAR ? `<td><select class="inp" data-f="menu" aria-label="Menu" style="width:150px">${opt([NOBAR, ...menusFor('Manager')], NOBAR)}</select></td>` : ''}
         <td><button class="sw" role="switch" aria-checked="${m.available}" aria-label="${esc(m.name)} available" data-f="available"></button></td>
         <td style="text-align:right;white-space:nowrap"><button class="btn primary sm" data-save-dish="${m.id}" disabled>Save</button> <button class="btn danger sm" data-del-dish="${m.id}" aria-label="Delete ${esc(m.name)}">Delete</button></td></tr>`).join('')}</tbody></table>
-      <datalist id="catList">${cats.map(c => `<option value="${esc(c)}">`).join('')}</datalist></div></div>
+      <datalist id="catList">${cats.map(c => `<option value="${esc(c)}">`).join('')}</datalist></div><p class="empty" id="priceNone" hidden>Nothing matches.</p>` : `<p class="empty">Nothing on the ${esc(menuTab)} list yet. Press Add item.</p>`}</div>
 
     <div class="card" style="margin-top:16px"><div class="ch"><div><h3>Price changes</h3><p>Who changed what, most recent first</p></div></div><div id="priceLog"><p class="empty">Loading…</p></div></div>`;
   };
   AFTER.prices = async () => {
+    wireFilter('price', 'priceRows', 'priceNone', true);
     const f = $('fConfP');
     f && f.addEventListener('submit', e => {
       e.preventDefault();
@@ -1065,12 +1117,12 @@
     return o;
   };
   function dishForm() {
-    const cats = [...new Set(S.menu.map(m => m.cat))];
+    const cats = [...new Set(S.menu.filter(m => menuKey(m) === menuTab).map(m => m.cat))];
     openModal('Add a menu item', `<form class="form" id="fDish" novalidate>
-      <div class="full"><label for="dN">Dish name</label><input id="dN" required></div>
+      <div class="full"><label for="dN">Item name</label><input id="dN" required></div>
       <div><label for="dC">Category</label><input id="dC" list="catList2" value="${esc(cats[0] || 'Mains')}"><datalist id="catList2">${cats.map(c => `<option value="${esc(c)}">`).join('')}</datalist></div>
       <div><label for="dP">Price (₦)</label><input id="dP" type="number" min="0" step="100" inputmode="numeric"></div>
-      <div><label for="dO">Menu</label><select id="dO"><option value="Restaurant">Restaurant</option><option value="Bar">Bar &amp; nightclub</option><option value="Laundry">Laundry price list</option></select></div>
+      <div><label for="dO">Menu</label><select id="dO">${opt(menusFor('Manager'), menuTab)}</select></div>
       <div class="full"><p class="err" id="dErr"></p></div>
       <div class="full m-foot"><button type="button" class="btn ghost" data-close>Cancel</button><button class="btn primary">Add to menu</button></div></form>`, () => {
       $('fDish').addEventListener('submit', async e => {
@@ -1078,8 +1130,9 @@
         const name = $('dN').value.trim(), cat = $('dC').value.trim() || 'Mains', price = +$('dP').value;
         if (!name) return ($('dErr').textContent = 'Give the dish a name.');
         if (!($('dP').value !== '' && price >= 0)) return ($('dErr').textContent = 'Enter a price.');
+        const to = menuFields($('dO').value);
         closeModal();
-        await act(async () => { S.menu.push(await DB.saveMenuItem({ name, cat, price, available: true, outlet: $('dO').value })); }, `${name} added to the menu`);
+        await act(async () => { S.menu.push(await DB.saveMenuItem({ name, cat, price, available: true, ...to })); }, `${name} added to the ${to.area || to.outlet} menu`);
       });
     });
   }
@@ -1429,6 +1482,7 @@
     if ('ch' in d) { confHall = d.ch; return render(); }
     if (d.cp) { custPromo = d.cp === '1'; $$('[data-cp]').forEach(x => x.classList.toggle('on', x === t)); return drawCustomers(); }
     if (t.id === 'custCsv') return custCsv();
+    if (d.mtab) { menuTab = d.mtab; return render(); }
     if (d.do === 'newStaff') return staffForm();
     if (d.pw) return pwForm(d.pw, d.pwName);
     if (d.go) return (location.hash = d.go);
@@ -1447,8 +1501,9 @@
     if (d.saveDish) {
       const m = S.menu.find(x => x.id === +d.saveDish), v = rowVals(t.closest('tr'));
       if (!v.name.trim()) return toast('A dish needs a name', true);
+      if (v.menu === NOBAR) return toast('Choose which bar this item belongs to', true);
       if (!(v.price !== '' && +v.price >= 0)) return toast('Enter a valid price', true);
-      return act(async () => { Object.assign(m, await DB.saveMenuItem({ ...m, name: v.name.trim(), cat: v.cat.trim() || 'Mains', price: +v.price, available: v.available, outlet: v.outlet })); }, () => `${m.name} saved`);
+      return act(async () => { Object.assign(m, await DB.saveMenuItem({ ...m, name: v.name.trim(), cat: v.cat.trim() || 'Mains', price: +v.price, available: v.available, ...menuFields(v.menu || menuKey(m)) })); }, () => `${m.name} saved`);
     }
     if (d.delDish) {
       const m = S.menu.find(x => x.id === +d.delDish);

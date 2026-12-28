@@ -7,6 +7,7 @@ date_default_timezone_set('Africa/Lagos');
 const SESSION_COOKIE = 'naf_s';
 const SESSION_DAYS = 30;
 const ROLES = ['Front desk', 'Restaurant', 'Bar', 'Housekeeping', 'Supply officer', 'Accounts', 'Manager'];   // the kitchen is part of Restaurant (restaurant & kitchen staff)
+const BAR_AREAS = ['VIP 228 Lounge', 'Regular 228 Lounge', 'Pool bar', 'Garden / Bush bar', 'Nightclub'];   // each has its own price list; same names as BARS in assets/portal.js
 /* restaurant staff run the kitchen too: for stores, requisitions and purchases they act as the Kitchen */
 function kitchen_role(string $r): string { return $r === 'Restaurant' ? 'Kitchen' : $r; }
 

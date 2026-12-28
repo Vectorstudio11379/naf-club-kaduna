@@ -43,6 +43,8 @@ $col = fn(string $t, string $c) => (bool)val('select 1 from information_schema.c
 $alter = function (string $label, string $sql) { db()->exec($sql); echo "Upgraded: $label\n"; };
 if (!str_contains((string)val("select column_type from information_schema.columns where table_schema = database() and table_name = 'staff' and column_name = 'role'"), "'Bar'"))
   $alter('Bar role', "alter table staff modify role enum('Front desk', 'Restaurant', 'Bar', 'Manager') null");
+if (!$col('menu_items', 'area')) $alter('a price list for each bar', "alter table menu_items add column area varchar(40) null after outlet,
+  add column price_from tinyint(1) not null default 0 after area, add column note varchar(255) null after price_from");
 $k = q("update staff set role = 'Restaurant' where role = 'Kitchen'")->rowCount();
 if ($k) echo "Upgraded: $k kitchen account(s) moved to Restaurant & kitchen\n";
 if (!$col('conference_bookings', 'venue')) $alter('banquet and conference halls', "alter table conference_bookings add column venue enum('Banquet hall', 'Conference hall') not null default 'Conference hall' after customer_id");

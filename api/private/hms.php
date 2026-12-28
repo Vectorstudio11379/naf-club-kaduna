@@ -655,7 +655,8 @@ function act_linkMenuStock(array $b): array {
   $m = row('select * from menu_items where id = ?', [int_in($b, 'menuId', 1)]) ?? fail(404, 'Menu item not found');
   $sid = !empty($b['stockItemId']) ? int_in($b, 'stockItemId', 1) : null;
   if ($sid && !val("select 1 from stock_items where id = ? and store = 'Bar'", [$sid])) fail(400, 'Choose a bar stock item.');
-  q('update menu_items set stock_item_id = ?, stock_qty = ? where id = ?', [$sid, $sid ? num_in($b, 'stockQty', 0.001, 1000) : 1, $m['id']]);
+  // the same drink is on several bars' price lists but comes out of one store
+  q("update menu_items set stock_item_id = ?, stock_qty = ? where outlet = 'Bar' and name = ?", [$sid, $sid ? num_in($b, 'stockQty', 0.001, 1000) : 1, $m['name']]);
   return o_menu(row('select * from menu_items where id = ?', [$m['id']]));
 }
 

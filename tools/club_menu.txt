@@ -1,0 +1,406 @@
+# NAF Club Kaduna's own menu, from sites.google.com/view/naf-club-menu (read 28 Dec 2026).
+# @ menu   # comment   == category   Name | price | note        a + after the price means "and above"
+@ Restaurant
+== Breakfast
+American Breakfast | 10000 | Fried egg, sauce, milk, pancake/waffle, sautéed mushroom, honey/syrup, mini steak, fresh juice, tea/coffee, ketchup, baked beans
+English Breakfast | 8500 | Sausages, bread/French toast, baked beans, sautéed mushroom, mini steak, grilled tomato, butter, fried egg, tea/coffee, fresh juice
+Nigerian Breakfast | 8000 | Yam, eggs, fresh tomato sauce, liver/kidney/gizzard, fillet choice/kebab, tea/coffee, sautéed spinach/ugwu
+== Add ons
+Yam Balls | 2500
+Warm Rolls | 2000
+Akara (Kosai) | 1500
+Grilled Sausage | 1000
+Stack of Pancakes | 2500
+Waffles | 2500
+Waffle Topping | 1500
+Muesli | 5000
+Kunun Gyada | 2500
+Kunun Tsamiya | 1000
+Custard | 2500
+Tropical Fruit Salad | 4000
+Fried Plantain (full) | 3000
+Fried Plantain (half) | 2000
+Yam (boiled/fried) | 2500
+Baked Beans | 1000
+== Egg dishes
+Spanish Omelette | 1500
+Boiled Egg | 1000
+Cheese Omelette | 5000
+Fried Eggs | 1000
+Scrambled Eggs | 2000
+== Seasonal fresh juice
+Watermelon Juice | 2000
+Apple Juice | 3500
+Orange Juice | 2000
+Pineapple Juice | 2000
+== Tea
+Lipton | 1000
+Green Tea | 1000
+Spicy Tea | 1500
+Milo | 300
+Cadbury/Chocolate | 500
+Milk | 300
+Coffee | 300
+3 in One Coffee | 500
+== Coffee
+Latte | 1500
+Cappuccino | 2000
+Espresso | 2000
+Hot Chocolate | 1500
+== Starters
+Chicken Wings | 3000
+Buffalo Wings | 5500
+Spicy Chicken Wings | 3000
+Chicken Spring Rolls | 3500
+Vegetable Spring Roll | 1500
+Fish Finger | 5500
+Teriyaki Chicken | 10500
+Hummus with Meat | 4000
+Tempura Prawns | 7000
+Beef | 2500
+Chicken | 3500
+== Pool menu & lounge
+Smoked Chicken Tacos | 4500
+Shrimp or Lamb Tacos | 5000
+Club Sandwich | 2000
+Subway Sandwich | 5500
+Wraps | 4500
+Chicken Burger | 4000
+== Pizza
+Pizza | 15000
+Chicken Pizza (medium) | 8000
+Chicken Kebab | 5500
+== NAF Club platters
+Air Commodore | 46000
+Group Captain | 39000
+Wing Commander | 31000
+Squadron Leader | 26000
+== Rice, pasta & noodles
+Chinese Fried Rice (chicken or vegetarian) | 5000
+Smoky Party Jollof Rice | 4500
+Arabian Brown Rice | 6000
+Steamed Rice | 3500
+Biryani with Chicken or Lamb | 9000
+Chicken Penne Arrabbiata | 7500
+Special Fried Noodles | 8500
+Coconut Rice | 5000
+Alfredo Pasta | 8500
+Spaghetti | 3500
+Shredded Chicken | 5000
+Shredded Beef | 5000
+Singapore Noodles | 9000
+Meatballs Bolognese Spaghetti | 6500
+Native/Jollof/White Basmati Rice only | 5000
+== Sauces
+Casserole | 6000
+Sweet & Spicy Sauce | 5000 | Prawns, chicken, fish and beef
+Jamaican Curry | 6000 | Goat meat, fish and chicken
+Nigerian Stew | 5000 | Beef, chicken and fish
+== Pepper soup
+Goat Meat Pepper Soup | 4000
+Fresh Fish Pepper Soup | 5000+
+Assorted Pepper Soup | 4500
+Sweetcorn Soup (chicken) | 6500
+Sweetcorn Soup (seafood) | 9000
+Oxtail Pepper Soup | 6000
+== Confectionery & café
+Chicken Pie | 2000
+Meat Pie | 2200
+Doughnuts | 1500
+Egg Rolls | 1500
+Scotch Egg | 2000
+Chicken Wings (café) | 3500
+Kebab | 4000
+Salad | 9000
+Club Sandwich (café) | 2000
+Wraps/Shawarma | 4000
+Pizza with Topping | 15500
+Pizza (café) | 5500
+Pizza Topping | 10000
+Tacos | 4500
+== Salads
+Caesar Salad | 10000
+NAF Special Salad | 12000
+Fattoush Salad | 4500
+Tropical Coleslaw | 5000
+Moringa Smoked Chicken/Baked Lamb Salad | 8000
+Potato Salad | 5000
+Vegetable Salad | 2000
+== Main dishes
+Baked Whole Chicken | 13000
+Grilled King Prawns | 14000
+Grilled Fish (tilapia) | 7000+
+Grilled Fish (croaker) | 10000
+NAF Chicken Nado's (half chicken) | 8000
+Lamb Chops | 9000
+Peppered Goat Meat | 4000
+== Sides
+Mashed Potatoes | 5000
+Steamed Rice (side) | 3500
+French Fries | 5000
+Spicy Potatoes | 4000
+Fried Rice/Jollof Rice | 4000
+Plantain Boat | 4000
+== Soup
+Edikang Ikong Soup | 7000
+White Soup | 7000
+Efo | 5000
+Seafood Okro | 7000
+Miyan Taushe | 3500
+Miyan Kuka | 2500
+Egusi | 6000
+Afang Soup | 7000
+Oha Soup | 7000 | On request
+Banga Soup | 7000 | On request
+Ogbono Soup | 6500
+Bitter Leaf | 6000
+Cream of Chicken Soup | 4000
+Chicken Curry Soup | 7000
+Broccoli Soup | 7000
+Onion Soup | 4000
+== Choice of side
+Oat Meal | 2000
+Semo | 1500
+Poundo | 2500
+Eba | 1500
+Amala | 1500
+Wheat | 1500
+== Dessert
+Mixed Fruits Kebab | 5000
+Banana Split | 2000
+Tropical Salad | 5000
+Ice Cream | 5000
+Ice Cream strawberry, grape (optional) | 1000
+Mixed Tropical Fruits Smoothie | 4500
+Chocolate Milkshake | 4500
+Oreo Shake | 5000
+Healthy Man | 5000
+NAF Exotic | 5500
+Strawberry Daiquiri | 6000
+Frozen Mint & Lemon | 4000
+Mango Berry Colada | 4500
+Virgin Pina Colada | 4500
+NAF Special Chapman | 4000
+Virgin Mojito | 4000
+Chocolate Banana | 4000
+Dark Asian | 4000
+Tropical Berry Mojito | 4000
+Virgin Colada | 4000
+
+# two prices: VIP 228 Lounge / Regular 228 Lounge
+@ VIP 228 Lounge / Regular 228 Lounge
+== Spirit drinks
+Blue Label | 510000 / 490000
+Azul Tequila | 430000 / 410000
+Jameson Green 6x70cl | 60000 / 55000
+Jameson Black 6x70cl | 65000 / 60000
+Jameson Irish Whiskey | 60000 / 55000
+Glenfiddich 12yrs | 140000 / 120000
+Glenfiddich 15yrs | 170000 / 150000
+Glenfiddich 18yrs | 240000 / 220000
+Glenfiddich 21yrs | 440000 / 410000
+Glenfiddich 23yrs | 480000 / 450000
+Glenfiddich 26yrs | 680000 / 620000
+Johnny Walker Blue Label | 290000 / 270000
+Johnny Walker Black Label | 60000 / 50000
+Johnny Walker Gold Label | 200000 / 180000
+Johnny Walker Green Label | 100000 / 95000
+Jack Daniel's (SB) | 85000 / 80000
+Black Label | 60000 / 55000
+Gold Label | 130000 / 120000
+Green Label | 95000 / 90000
+Red Label | 55000 / 50000
+Singleton 18yrs | 95000 / 90000
+Monkey Shoulder | 60000 / 55000
+Martell VS | 85000 / 80000
+Hennessy VS | 120000 / 110000
+Hennessy VSOP | 160000 / 135000
+Hennessy XO | 420000 / 400000
+Observatory | 60000 / 55000
+Remy Martin VSOP | 95000 / 95000
+Remy Martin XO | 400000 / 380000
+Glenlivet 18x70cl | 76000 / 72000
+Ciroc | 60000 / 55000
+American Honey | 30000 / 28000
+Absolut Vodka 12x100cl | 35000 / 30000
+William Lawson's | 35000 / 30000
+Ballantine's 12x70cl | 35000 / 30000
+Baileys | 35000 / 35000
+Campari | 35000 / 35000
+X1 | 25000 / 15000
+Tequila Choko | 55000 / 45000
+Tequila Blanco | 55000 / 45000
+Tequila Gold | 55000 / 45000
+== Champagne
+Moet Rose | 190000 / 180000
+Moet Ice | 150000 / 150000
+Masia Dutti Rose | 25000 / 23000
+Masia Dutti Ice | 40000 / 36000
+Belaire Rose | 100000 / 90000
+Cristal | 650000 / 620000
+Ace of Spades | 650000 / 620000
+Andre | 35000 / 32000
+== Wine
+Four Cousins | 25000 / 20000
+Four Street | 20000 / 18000
+Lambrusco | 25000 / 18000
+Carlo Rossi | 25000 / 20000
+Agor | 20000 / 18000
+Sweet Lips | 20000 / 18000
+Baileys Irish Cream | 30000 / 22000
+Baileys Delight | 30000 / 22000
+Don Morris | 30000 / 22000
+== Beer
+Heineken | 3000 / 2500
+Budweiser | 3000 / 2500
+Desperados | 3000 / 2500
+Can Stout | 3000 / 2500
+Double Black | 3000 / 2500
+== Soft drinks
+Coke | 1500 / 1000
+Sprite | 1500 / 1500
+Water | 1000 / 1000
+== Non alcoholic wine
+Pure Heaven | 18000 / 18000
+Ever | 18000 / 18000
+JW | 18000 / 18000
+Cranberry | 15000 / 12000
+== Energy drinks
+Power Horse | 3500 / 3500
+Bullet | 3500 / 3000
+Red Bull | 3500 / 3000
+Monster | 3500 / 3000
+== Shisha
+Shisha | 5000 / 5000
+Extra Coal | 500 / 500
+
+# two prices: Garden / Bush bar, Pool bar (price lists dated 23 May 2025); a dash means not sold there
+@ Garden / Bush bar / Pool bar
+== Beer & stout
+Gulder | 1500 / 2000
+Star | 1500 / 2000
+Star Lite | 1500 / 2000
+Medium Stout | 1700 / 2000
+Big Stout | 2000 / 2200
+Budweiser | 1800 / 2200
+Heineken | 1800 / 2200
+Bottle Ice | 1800 / 2200
+Legend | 1800 / 2200
+Small Legend | 1500 / 2000
+Medium Legend | - / 2000
+Bottle Origin | 1700 / 2000
+Origin Bitters | 1800 / 2000
+Extra Smooth | 1700 / 2000
+Double Black | 1800 / 2000
+Goldberg | 1500 / 2000
+Black Goldberg | 1500 / 2000
+Can Goldberg | 1300 / 2000
+Life | 1500 / 2000
+Castle Lite | 1500 / 2000
+Can Life | 1300 / 2000
+Double Black Bottle | 1500 / 2000
+Tiger | 1500 / 2000
+Radler | 1500 / 2000
+Hero | 1500 / 2000
+Trophy | 1500 / 2000
+Can Trophy | 1500 / 2000
+Trophy Stout | 1500 / 2000
+Desperados | 1500 / 2000
+Can Desperados | 1300 / 2000
+Flying Fish | 1500 / -
+ACE Bitter | 1500 / 2000
+== Soft drinks, juice & energy
+Maltina | 1000 / 1500
+Can Maltina | 1000 / 1500
+Amstel | 1000 / 1500
+Can Amstel | 1000 / 1500
+Malta Guinness | 1000 / 1500
+Fayrouz | 1000 / 1500
+Can Fayrouz | 1000 / 1500
+P/Coke | 600 / 1000
+Can Coke | 600 / 1000
+Water | 500 / 700
+NAFIL Yoghurt | 3000 / 3500
+Big Yoghurt | - / 3500
+Peak Yoghurt | 3000 / -
+Small Yoghurt | 2000 / 2000
+Cranberry | 11000 / 12000
+Chi-Exotic | 2800 / 3000
+C/Active | 2800 / 3000
+Hollandia | 3200 / 3500
+5Alive | 2200 / 2500
+Monster Can | 2000 / 2500
+Pure Heaven Can | 2000 / 2500
+Twist Legend | 1500 / 1500
+Power Horse | 2000 / 3000
+Red Bull | 2000 / 3000
+Climax | 2000 / 2500
+Bullet | 2500 / 3000
+Can Heineken | 1200 / 1500
+Predator | 1200 / 1500
+Can Stout | 1500 / 1500
+Tomi Apple/Berry | 1700 / 1500
+Gordons Mix | 1700 / 2000
+== Spirits
+X1 Small Bottle | 2500 / 3000
+X1 Big Bottle | 8000 / 9000
+McDowell Small | 2000 / 3000
+McDowell Big | 10000 / 9000
+Campari Small | 9000 / 10000
+Campari Big | 25000 / 30000
+Black Label | 48000 / 55000
+Red Label | 35000 / 40000
+Absolut | 22000 / 25000
+Jameson Black | 50000 / 55000
+Jameson Green | 38000 / 40000
+Hennessy VS | 100000 / 110000
+Hennessy VSOP | 125000 / 135000
+Remy Martin | 90500 / 95000
+William Lawson's | 20000 / 25000
+Gordons | 2500 / 3000
+Imperial Blue (small) | 2500 / 3000
+Imperial (big) | 9000 / 11000
+Moet Rose | 165000 / 175000
+Martell VS | 75000 / 80000
+Chivas | 75000 / 80000
+== Wine & more
+Martinelli's | 13000 / 15000
+Don Simon | 7500 / 8000
+Imperial Crown | 1500 / 2000
+Lambrusco | 15000 / 20000
+Don Felder | 15000 / 20000
+Carlo Rossi | 15000 / 20000
+Cape Maclear | 15000 / 20000
+Baron De Valls | 12000 / 15000
+B & G | 15000 / 18000
+J & W | 10000 / 13000
+J/W Cocktail | 10000 / 13000
+Bopp | 10000 / 13000
+Chamdor | 10000 / 13000
+Joven | 11000 / 14000
+Eva Wine | 10000 / 13000
+Pure Heaven | 10000 / 13000
+Baileys | 28000 / 32000
+Andre Rose | 20000 / 25000
+Andre Brut | 20000 / 25000
+Best Cream Small | 2500 / 3000
+Best Whiskey | 2500 / 3000
+Captain Morgan Big | 9000 / 10000
+Captain Morgan Small | 2500 / 3000
+Big Bitter | 8000 / 10000
+Black Stallion | 1000 / 2000
+Ballantine's | 20000 / 22000
+Four Cousins | 15000 / 20000
+Glenfiddich | 180000 / 200000
+Agor | 15000 / 20000
+Jack Daniel's | 75000 / 80000
+== Cigarettes
+Esse Black | 1800 / 1800
+Esse Change | 1800 / 1800
+Benson Brown | 1800 / 1800
+Benson Switch | 1800 / 1800
+Dunhill | 1800 / 1800
+Dunhill Switch | 1800 / 1800
+Rothmans | 1800 / 1800
+Rothmans Switch | 1800 / 1800
+Rothmans Demi Switch | 1800 / 1800
